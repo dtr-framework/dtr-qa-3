@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Map Never Paid the Bill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;family=IBM+Plex+Mono:wght@500&amp;family=Caveat:wght@700&amp;display=swap">
+<style>
+:root{--level:#2E7D32;--deep:#1B5E20;--level-soft:rgba(46,125,50,.14);
+--mine:#C98A06;--mine-lit:#E3A82B;--mine-deep:#6E4F05;--done:#0F7A52;--done-deep:#0A5637;--done-bg:#E7F6EF;
+--todo:#C2305A;--todo-bg:#FFF4F7;--live:#C62828;--ink:#1A2230;--muted:#5B6B7F;--faint:#8C96A5;
+--ground:#F4F1EA;--panel:#FFFFFF;--edge:#E2DED3;
+--board:color-mix(in srgb, var(--level) 8%, #FFFFFF);--board-bd:color-mix(in srgb, var(--level) 22%, #FFFFFF);
+--chan:#FFFFFF;--chan-bd:color-mix(in srgb, var(--level) 16%, #FFFFFF);
+
+--paper:#FFFDF6;--handink:#1F3A93;--off:#9AA3B2;
+--display:"Fraunces",ui-serif,Georgia,serif;--body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--hand:"Caveat","Bradley Hand",cursive;--math:Georgia,"Iowan Old Style",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%;line-height:1.5}
+button{font-family:var(--body);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.page{max-width:1280px;margin:0 auto;padding-bottom:48px}
+.wrap{padding:0 40px}
+.mast{background:var(--level);color:#fff;padding:24px 40px 28px}
+.brandrow{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.brand{font-size:12px;font-weight:700;letter-spacing:.18em;padding-top:8px}
+.badge{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;white-space:nowrap}
+.title{clear:both;text-align:center;font-family:var(--display);font-size:46px;font-weight:700;margin:16px 0 6px;letter-spacing:-.015em;line-height:1.05}
+.subtitle{text-align:center;font-size:13.5px;font-weight:700;letter-spacing:.02em;overflow-wrap:anywhere}
+.shell{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--edge);border-radius:20px;overflow:hidden;margin-top:20px;box-shadow:0 4px 18px rgba(26,34,48,.07)}
+.zone{padding:20px 24px}
+.zone+.zone{border-top:1px solid var(--edge)}
+.z-rail{order:1;background:#FBF9F4;padding:15px 24px}
+.z-title{order:2}
+.z-act{order:3}
+.z-board{order:4;background:var(--board)}
+.z-foot{order:5;background:#FBF9F4}
+.rail{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.pill{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 17px 0 7px;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink);border:2px solid var(--edge)}
+.pip{width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--edge);color:var(--ink)}
+.pill.cur{font-size:16px;background:color-mix(in srgb, var(--level) 15%, #fff);border-color:color-mix(in srgb, var(--level) 45%, #fff);color:var(--deep);box-shadow:0 0 0 4px var(--level-soft)}
+.pill.cur .pip{background:var(--level);color:#fff}
+.pill.done{background:#F2F0EA;border-color:#DCD6C8;color:var(--done-deep);font-style:italic}
+.pill.done .pip{background:color-mix(in srgb, var(--done) 16%, #fff);border:1.5px solid color-mix(in srgb, var(--done) 38%, #fff);color:var(--done-deep);font-style:normal}
+.pill:not(.cur):not(.done){opacity:.42}
+.pill[disabled]{cursor:not-allowed}
+.dirs{display:flex;gap:18px;align-items:flex-start}
+.aud{width:46px;height:46px;min-width:46px;border-radius:999px;border:1.5px solid var(--edge);background:#fff;color:var(--deep);display:flex;align-items:center;justify-content:center;padding:0 0 0 3px;cursor:pointer}
+.tier{font-size:10.5px;font-weight:700;letter-spacing:.2em;color:var(--deep)}
+.dirs.turn .tier{color:var(--mine-deep)}
+.dirname{font-family:var(--display);font-size:21px;font-weight:700;margin:1px 0 2px}
+.dirbody{font-size:17px;line-height:1.6}
+.two{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.phase{display:none}
+.phase.on{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:54px;padding:0 24px;border-radius:999px;border:0;font-size:17px;font-weight:700;cursor:pointer}
+.btn.go{background:var(--level);color:#fff;box-shadow:0 0 0 5px var(--level-soft)}
+.btn.go[disabled],.btn.wait{background:color-mix(in srgb, var(--level) 17%, #fff);color:var(--deep);box-shadow:none}
+.btn.sec{background:#fff;color:var(--ink);border:2px solid #CFC9BB}
+.btn[disabled]{cursor:not-allowed}
+.btn.sec[disabled]{opacity:.45}
+.note{font-size:15px;color:#4C5666;line-height:1.5}
+
+.take{flex:1 1 300px;border-radius:14px;padding:15px 17px;display:flex;flex-direction:column;gap:10px;border:2px dashed var(--todo);background:var(--todo-bg)}
+.take.have{border:2px solid var(--done);background:var(--done-bg)}
+.takehead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kick{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:#4C5666}
+.tname{font-family:var(--display);font-size:21px;font-weight:700}
+.tsub{font-size:15px;color:#3E4858}
+.tsub ul{margin:4px 0 0;padding-left:20px}
+.asks{display:flex;gap:12px;align-items:flex-start}
+.tstat{font-size:13.5px;font-weight:700;color:#4C5666}
+.rec{width:58px;height:58px;min-width:58px;border-radius:999px;border:3px solid var(--todo);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:var(--done)}
+.rec[disabled]{opacity:.4;cursor:not-allowed}
+.rec .dot{width:22px;height:22px;border-radius:999px;background:var(--todo)}
+.rec svg{display:none;margin-left:3px}
+.rec.live{background:var(--live);border-color:var(--live);animation:ssa-pulse 1.4s ease-in-out infinite}
+.rec.live .dot{width:18px;height:18px;border-radius:3px;background:#fff}
+.rec.have{border-color:var(--done)}
+.rec.have .dot{display:none}
+.rec.have svg{display:block}
+.rescue{background:#FFF8E7;border:2px solid var(--mine-lit);border-radius:14px;padding:17px 19px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.rescue .q{font-family:var(--display);font-size:23px;font-weight:700;line-height:1.25;margin:3px 0}
+.rescue .k{font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--mine-deep)}
+.rescue .s{font-size:14px;color:#4C5666}
+.allgood{background:var(--done-bg);border:1px solid var(--done);border-radius:14px;padding:17px 19px;font-size:16px;line-height:1.5;color:var(--done-deep)}
+.lit{font-family:var(--display);font-size:30px;font-weight:700;line-height:1.2}
+.quiet{background:#F2F0EA;border:1px solid var(--edge);border-radius:12px;padding:12px 15px;font-size:14.5px;color:#4C5666}
+.boardlab{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--deep);margin-bottom:12px;text-transform:uppercase}
+.board{border:1px solid var(--board-bd);border-radius:22px;padding:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.chan{background:var(--chan);border:1px solid var(--chan-bd);border-radius:16px;overflow:hidden;box-shadow:0 3px 10px rgba(26,34,48,.07)}
+.chead{background:#F1EEE6;padding:9px 15px 10px;border-bottom:1px solid var(--chan-bd);display:flex;align-items:center;gap:8px;min-height:50px}
+.cname{font-size:10.5px;font-weight:700;letter-spacing:.2em}
+.cnum{font-family:var(--display);font-size:24px;font-weight:700;margin-left:-2px;line-height:1.2}
+.now{display:none;align-items:center;gap:6px;margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.12em}
+.chan.live .now{display:flex}
+.chan.live .chead{background:var(--live);color:#fff}
+.chan.live{box-shadow:0 0 0 4px rgba(198,40,40,.26),0 6px 18px rgba(26,34,48,.13)}
+.cbody{padding:14px;display:flex;flex-direction:column;gap:13px}
+.pic{background:#EDEAE2;border-radius:10px;overflow:hidden;line-height:0}
+.pic svg{width:100%;height:170px;display:block}
+.pair{border:1px solid var(--board-bd);border-radius:11px;overflow:hidden}
+.nrow{padding:10px 12px;display:flex;gap:10px;align-items:center}
+.nrow+.nrow{border-top:1px solid var(--board-bd)}
+.ncol{flex:1 1 auto;min-width:0}
+
+.nrow.minerow{border-left:5px solid var(--mine-lit);background:var(--paper)}
+.nrow.fourrow{background:#fff;border-left:5px solid var(--edge);justify-content:space-between}
+.nlab{font-size:10px;font-weight:700;letter-spacing:.18em;color:#4C5666;display:block}
+.nlab.yours{color:var(--mine-deep)}
+.nlabs{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+
+.nin{display:block;width:100%;border:0;border-bottom:2px solid rgba(201,138,6,.4);border-radius:0;background:transparent;font-family:var(--hand);font-size:28px;font-weight:700;color:var(--handink);min-height:44px;padding:0 2px;line-height:1.2;resize:none;overflow:hidden}
+.nin:focus{border-bottom-color:var(--mine-lit);outline:none}
+.nin::placeholder{font-family:var(--body);font-size:12.5px;font-weight:400;font-style:italic;color:#B5AF9F;opacity:1}
+.ro{font-family:var(--hand);font-size:28px;font-weight:700;color:var(--handink);line-height:1.2;min-height:44px;overflow-wrap:anywhere}
+.ro.empty{font-family:var(--body);font-size:12.5px;font-weight:400;font-style:italic;color:#6E685A;line-height:44px}
+.count{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.count.over{color:var(--todo)}
+.nudge{font-size:13.5px;font-weight:700;color:var(--todo);display:none;margin-top:4px}
+.nudge.on{display:block}
+.lights{display:flex;flex-direction:column;gap:2px}
+.fourrow .lights{flex-direction:row}
+.lbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:54px;min-height:44px;padding:0;background:transparent;border:0;cursor:pointer;color:var(--ink);font-size:9.5px;font-weight:700;letter-spacing:.1em;line-height:1.2}
+.lbtn[disabled]{cursor:default}
+.bulb{width:22px;height:22px;border-radius:999px;border:2px dashed #BDB7A8;background:#fff;transition:all .25s}
+.bulb.on{border:2px solid var(--mine-lit);background:var(--mine-lit);box-shadow:0 0 0 4px rgba(227,168,43,.3),0 0 18px rgba(227,168,43,.72)}
+.bulb.on.second{box-shadow:inset 0 0 0 3px #fff,0 0 0 4px rgba(227,168,43,.3),0 0 18px rgba(227,168,43,.72)}
+
+.sq{display:none;width:13px;height:13px;border-radius:2px;background:currentColor}
+.playing .pi{display:none}
+.playing .sq{display:block}
+.aud.playing{color:var(--live);border-color:var(--live);padding-left:0}
+.footrow{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.status{font-size:15px;font-weight:700;color:var(--muted);flex:1 1 240px}
+.status.ready{color:var(--done-deep)}
+.btns{display:flex;gap:14px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@keyframes ssa-pulse{0%,100%{opacity:1}50%{opacity:.72}}
+@media (prefers-reduced-motion:reduce){.rec.live{animation:none}.bulb{transition:none}}
+@media (max-width:900px) and (min-width:561px){.board{gap:12px;padding:12px}.cbody{padding:10px}.nrow{padding:9px 8px;gap:6px}}
+@media (max-width:560px){.mast{padding:18px 16px 22px}.wrap{padding:0 12px}.title{font-size:33px}.dirbody{font-size:16px}.zone{padding:18px 16px}.z-rail{padding:14px 16px}.board{grid-template-columns:1fr;padding:12px}.dirs{gap:13px}.rescue{padding:15px 14px}}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="mast"><div class="brandrow"><div class="brand">DTR SUMMARIZE A PRESENTATION</div><div class="badge">ELPAC Level 2 &middot; Lexile 1300–1400L</div></div>
+<h1 class="title">The Map Never Paid the Bill</h1>
+<div class="subtitle" style="font-size:15px;margin-bottom:5px">Three sources. One mountain town.</div>
+<div class="subtitle">HS10 &middot; HS ENGINEERING DESIGN 9&ndash;10 &middot; DECK B &middot; SSA-HS10-L2-13001400-HSSCIENG910-AGS-LAT</div></header>
+<div class="wrap"><main class="shell">
+<nav class="zone z-rail" aria-label="Steps"><div class="rail" id="rail"></div></nav>
+<section class="zone z-title dirs" id="dirs" aria-label="Directions"><button type="button" class="aud" id="btnDir" aria-label="Hear the directions"><svg class="pi" width="15" height="18" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span></button><div><div class="tier" id="dirTier"></div><div class="dirname" id="dirName"></div><div class="dirbody" id="dirBody"></div></div></section>
+<section class="zone z-act" aria-label="What you do now">
+
+<div class="phase" id="ph-listen"><div class="col"><button type="button" class="btn go" id="btnPres"><svg class="pi" width="18" height="21" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span><span id="presLabel">Play the presentation</span></button><div class="note">For each picture, write the step and one detail.</div><div class="note" id="presStat" aria-live="polite"></div><div class="note" id="notesStat"></div></div></div>
+<div class="phase" id="ph-record"><div class="note" style="margin-bottom:14px">You record one time. This recording is scored.</div><div class="two">
+<div class="take" id="take2"><div class="takehead"><div><div class="kick">THIS RECORDING IS SCORED</div><div class="tname">Full summary</div></div><button type="button" class="rec" id="rec2" aria-label="Record your full summary"><span class="dot"></span><svg class="pi" width="20" height="24" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg></button></div><div class="asks"><button type="button" class="aud" id="btnAsk" aria-label="Hear the question"><svg class="pi" width="15" height="18" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span></button><div class="tsub"><b>Summarize the presentation about how a team used sources to solve a problem.</b><ul><li>Explain what a constraint is.</li><li>Include all the steps.</li><li>Use relevant details and clear language.</li></ul></div></div><div class="tsub">Say the step and the detail for every picture.</div><div class="tstat" id="stat2" aria-live="polite"></div></div></div></div>
+<div class="phase" id="ph-check"><div class="two"><div class="col" style="flex:0 1 290px"><button type="button" class="btn go" id="btnReplay"><svg class="pi" width="18" height="21" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span><span id="replayLabel">Play my full summary</span></button><div class="lit" id="litRead" aria-live="polite"></div><div class="note">The lights show what you said. They are not your score.</div></div>
+<div style="flex:1 1 370px;min-width:0"><div class="rescue" id="rescue"><div><div class="k">ONE MORE CHANCE &middot; ONE TIME ONLY</div><div class="asks"><button type="button" class="aud" id="btnRep" aria-label="Hear the teacher's question"><svg class="pi" width="15" height="18" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span></button><div class="q">What else can you tell me about what you heard?</div></div><div class="s" id="rescueSub" aria-live="polite"></div></div><button type="button" class="rec" id="recR" aria-label="Record what you missed"><span class="dot"></span><svg class="pi" width="20" height="24" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg></button></div><div class="allgood" id="allgood" hidden></div></div></div></div>
+<div class="phase" id="ph-model"><div class="two"><div class="col" style="flex:1 1 270px"><button type="button" class="btn go" id="btnModel"><svg class="pi" width="18" height="21" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span>Play a 4 on this one</button><div class="note" id="compare" aria-live="polite"></div></div><div class="quiet" style="flex:1 1 270px">Nothing is recorded here. Your summary is already saved.</div></div></div>
+</section>
+<section class="zone z-board" aria-label="Three pictures"><div class="boardlab" id="boardLab"></div><div class="board"><div class="chan" id="chan0"><div class="chead"><span class="cname">PICTURE</span><span class="cnum">1</span><span class="now"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg>NOW</span></div><div class="cbody"><div class="pic" id="pic0"><svg viewBox="0 0 300 170" role="img" aria-label="Three cards. A map with electric lines over mountains. A chart with four dark months. A restaurant owner speaking beside a fuel can marked 15,000 dollars."><rect width="300" height="170" fill="#DCE7E6"/><g transform="translate(9 33) scale(1)"><rect width="88" height="104" rx="6" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2.6"/><rect x="6" y="6" width="76" height="92" rx="3" fill="#CFE3D0"/><path d="M6 78L26 40 40 64 56 28 82 74V95q0 3-3 3H9q-3 0-3-3z" fill="#7FA37B" stroke="#2B2F3A" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 51l6-11 6 11-6 3zM49 42l7-14 7 14-7 4z" fill="#fff" stroke="#2B2F3A" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 56Q18 38 26 21Q41 32 56 9Q64 32 65 74" fill="none" stroke="#B3392F" stroke-width="2.4" stroke-linecap="round"/><path d="M21 41L26 17L31 41M19 22h14M22.5 33h7" fill="none" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><path d="M51 29L56 5L61 29M49 10h14M52.5 21h7" fill="none" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><path d="M57 84h16v10H57zM54 84l11-9 11 9z" fill="#F2E3C6" stroke="#2B2F3A" stroke-width="1.6" stroke-linejoin="round"/></g><g transform="translate(106 33) scale(1)"><rect width="88" height="104" rx="6" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2.6"/><rect x="7" y="8" width="36" height="27" rx="3" fill="#FFF1C2" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="25" cy="19" r="7" fill="#F4B41A" stroke="#2B2F3A" stroke-width="1.5"/><path d="M22 26h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="45" y="8" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="63" cy="19" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M60 26h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="7" y="38" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="25" cy="49" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M22 56h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="45" y="38" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="63" cy="49" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M60 56h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="7" y="68" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="25" cy="79" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M22 86h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="45" y="68" width="36" height="27" rx="3" fill="#FFF1C2" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="63" cy="79" r="7" fill="#F4B41A" stroke="#2B2F3A" stroke-width="1.5"/><path d="M60 86h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/></g><g transform="translate(203 33) scale(1)"><rect width="88" height="104" rx="6" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2.6"/><path d="M6 7h76v25H42l-8 8v-8H6z" fill="#fff" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><text x="44" y="25" text-anchor="middle" font-family="Atkinson Hyperlegible,Arial,sans-serif" font-weight="700" font-size="17" fill="#2B2F3A">$15,000</text><path d="M14 95q0-20 15-20t15 20z" fill="#3E7C8C" stroke="#2B2F3A" stroke-width="2"/><circle cx="29" cy="62" r="11" fill="#B97F56" stroke="#2B2F3A" stroke-width="2"/><path d="M18 60q1-12 11-12t11 12q-5-6-11-6t-11 6z" fill="#2B2F3A"/><path d="M25 62v1.5M33 62v1.5" stroke="#2B2F3A" stroke-width="2" stroke-linecap="round"/><path d="M25 67q4 3 8 0" fill="none" stroke="#2B2F3A" stroke-width="1.5" stroke-linecap="round"/><path d="M22 76h14v19H22z" fill="#fff" stroke="#2B2F3A" stroke-width="1.5"/><g transform="translate(51 59) scale(1)"><path d="M2 10L8 2h15l5 6v26q0 3-3 3H5q-3 0-3-3z" fill="#B3392F" stroke="#2B2F3A" stroke-width="2" stroke-linejoin="round"/><path d="M10 8h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M15 15q-7 9-7 13a7 7 0 0 0 14 0q0-4-7-13z" fill="#fff"/></g></g></svg></div><div class="pair"><div class="nrow minerow"><div class="ncol"><div class="nlabs"><label class="nlab yours" id="nl0" for="n0">YOUR NOTE</label><span class="count" id="c0"></span></div><textarea class="nin" id="n0" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your note for picture 1"></textarea><div class="ro" id="r0" hidden></div><div class="nudge" id="u0">That is a sentence. Make it a note.</div></div><div class="lights"><button type="button" class="lbtn" id="you0" disabled aria-label="Tap if you said step 1"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="you1" disabled aria-label="Tap if you said a detail for step 1"><span class="bulb"></span>DETAIL</button></div></div><div class="nrow fourrow" id="four0" hidden><span class="nlab">THE 4</span><div class="lights"><button type="button" class="lbtn" id="mod0" disabled aria-label="The 4: step 1"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="mod1" disabled aria-label="The 4: detail 1"><span class="bulb"></span>DETAIL</button></div></div></div></div></div><div class="chan" id="chan1"><div class="chead"><span class="cname">PICTURE</span><span class="cnum">2</span><span class="now"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg>NOW</span></div><div class="cbody"><div class="pic" id="pic1"><svg viewBox="0 0 300 170" role="img" aria-label="The same three cards, each with a check mark and a missing puzzle piece. The pieces show a person, a storm cloud, and one lit restaurant beside dark ones."><rect width="300" height="170" fill="#DCE7E6"/><g transform="translate(22 7) scale(0.72)"><rect width="88" height="104" rx="6" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2.6"/><rect x="6" y="6" width="76" height="92" rx="3" fill="#CFE3D0"/><path d="M6 78L26 40 40 64 56 28 82 74V95q0 3-3 3H9q-3 0-3-3z" fill="#7FA37B" stroke="#2B2F3A" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 51l6-11 6 11-6 3zM49 42l7-14 7 14-7 4z" fill="#fff" stroke="#2B2F3A" stroke-width="1.3" stroke-linejoin="round"/><path d="M10 56Q18 38 26 21Q41 32 56 9Q64 32 65 74" fill="none" stroke="#B3392F" stroke-width="2.4" stroke-linecap="round"/><path d="M21 41L26 17L31 41M19 22h14M22.5 33h7" fill="none" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><path d="M51 29L56 5L61 29M49 10h14M52.5 21h7" fill="none" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/><path d="M57 84h16v10H57zM54 84l11-9 11 9z" fill="#F2E3C6" stroke="#2B2F3A" stroke-width="1.6" stroke-linejoin="round"/></g><circle cx="93" cy="17" r="10.5" fill="#1F6F4A" stroke="#fff" stroke-width="2"/><path d="M88 17l4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(119 7) scale(0.72)"><rect width="88" height="104" rx="6" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2.6"/><rect x="7" y="8" width="36" height="27" rx="3" fill="#FFF1C2" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="25" cy="19" r="7" fill="#F4B41A" stroke="#2B2F3A" stroke-width="1.5"/><path d="M22 26h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="45" y="8" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="63" cy="19" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M60 26h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="7" y="38" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="25" cy="49" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M22 56h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="45" y="38" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="63" cy="49" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M60 56h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="7" y="68" width="36" height="27" rx="3" fill="#2F3747" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="25" cy="79" r="7" fill="#59606E" stroke="#2B2F3A" stroke-width="1.5"/><path d="M22 86h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/><rect x="45" y="68" width="36" height="27" rx="3" fill="#FFF1C2" stroke="#2B2F3A" stroke-width="1.5"/><circle cx="63" cy="79" r="7" fill="#F4B41A" stroke="#2B2F3A" stroke-width="1.5"/><path d="M60 86h6v4h-6z" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.2"/></g><circle cx="190" cy="17" r="10.5" fill="#1F6F4A" stroke="#fff" stroke-width="2"/><path d="M185 17l4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(216 7) scale(0.72)"><rect width="88" height="104" rx="6" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2.6"/><path d="M6 7h76v25H42l-8 8v-8H6z" fill="#fff" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><text x="44" y="25" text-anchor="middle" font-family="Atkinson Hyperlegible,Arial,sans-serif" font-weight="700" font-size="17" fill="#2B2F3A">$15,000</text><path d="M14 95q0-20 15-20t15 20z" fill="#3E7C8C" stroke="#2B2F3A" stroke-width="2"/><circle cx="29" cy="62" r="11" fill="#B97F56" stroke="#2B2F3A" stroke-width="2"/><path d="M18 60q1-12 11-12t11 12q-5-6-11-6t-11 6z" fill="#2B2F3A"/><path d="M25 62v1.5M33 62v1.5" stroke="#2B2F3A" stroke-width="2" stroke-linecap="round"/><path d="M25 67q4 3 8 0" fill="none" stroke="#2B2F3A" stroke-width="1.5" stroke-linecap="round"/><path d="M22 76h14v19H22z" fill="#fff" stroke="#2B2F3A" stroke-width="1.5"/><g transform="translate(51 59) scale(1)"><path d="M2 10L8 2h15l5 6v26q0 3-3 3H5q-3 0-3-3z" fill="#B3392F" stroke="#2B2F3A" stroke-width="2" stroke-linejoin="round"/><path d="M10 8h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M15 15q-7 9-7 13a7 7 0 0 0 14 0q0-4-7-13z" fill="#fff"/></g></g><circle cx="287" cy="17" r="10.5" fill="#1F6F4A" stroke="#fff" stroke-width="2"/><path d="M282 17l4 4 7-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(14 96) scale(1)"><path d="M4 10h24q-4-10 6-10t6 10h30v18q10-4 10 6t-10 6v18H4z" fill="#F6EBD2" stroke="#2B2F3A" stroke-width="2.2" stroke-dasharray="5 4" stroke-linejoin="round"/><g transform="translate(6 12) scale(0.86)"><path d="M5 47q0-20 15-20t15 20z" fill="#935DAF" stroke="#2B2F3A" stroke-width="2"/><circle cx="20" cy="14" r="11" fill="#B97F56" stroke="#2B2F3A" stroke-width="2"/><path d="M9 12q1-12 11-12t11 12q-5-6-11-6t-11 6z" fill="#2B2F3A"/><path d="M16 14v1.5M24 14v1.5" stroke="#2B2F3A" stroke-width="2" stroke-linecap="round"/><path d="M16 19q4 3 8 0" fill="none" stroke="#2B2F3A" stroke-width="1.5" stroke-linecap="round"/></g><text x="55" y="46" text-anchor="middle" font-family="Atkinson Hyperlegible,Arial,sans-serif" font-weight="700" font-size="26" fill="#B3392F">?</text></g><g transform="translate(111 96) scale(1)"><path d="M4 10h24q-4-10 6-10t6 10h30v18q10-4 10 6t-10 6v18H4z" fill="#F6EBD2" stroke="#2B2F3A" stroke-width="2.2" stroke-dasharray="5 4" stroke-linejoin="round"/><path d="M12 36a8 8 0 0 1 2-15 11 11 0 0 1 20-3 9 9 0 0 1 4 18z" fill="#7E8A97" stroke="#2B2F3A" stroke-width="2" stroke-linejoin="round"/><path d="M27 34l-6 9h7l-4 9" fill="none" stroke="#F4B41A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><text x="55" y="46" text-anchor="middle" font-family="Atkinson Hyperlegible,Arial,sans-serif" font-weight="700" font-size="26" fill="#B3392F">?</text></g><g transform="translate(208 96) scale(1)"><path d="M4 10h24q-4-10 6-10t6 10h30v18q10-4 10 6t-10 6v18H4z" fill="#F6EBD2" stroke="#2B2F3A" stroke-width="2.2" stroke-dasharray="5 4" stroke-linejoin="round"/><g transform="translate(1.5 2) scale(0.93)"><rect x="7" y="28" width="17" height="17" fill="#4A5262" stroke="#2B2F3A" stroke-width="1.6"/><path d="M5 28h21l-3-7H8z" fill="#6B7382" stroke="#2B2F3A" stroke-width="1.6" stroke-linejoin="round"/><rect x="27" y="28" width="17" height="17" fill="#FFE28A" stroke="#2B2F3A" stroke-width="1.6"/><path d="M25 28h21l-3-7H28z" fill="#B3392F" stroke="#2B2F3A" stroke-width="1.6" stroke-linejoin="round"/><rect x="47" y="28" width="17" height="17" fill="#4A5262" stroke="#2B2F3A" stroke-width="1.6"/><path d="M45 28h21l-3-7H48z" fill="#6B7382" stroke="#2B2F3A" stroke-width="1.6" stroke-linejoin="round"/></g></g></svg></div><div class="pair"><div class="nrow minerow"><div class="ncol"><div class="nlabs"><label class="nlab yours" id="nl1" for="n1">YOUR NOTE</label><span class="count" id="c1"></span></div><textarea class="nin" id="n1" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your note for picture 2"></textarea><div class="ro" id="r1" hidden></div><div class="nudge" id="u1">That is a sentence. Make it a note.</div></div><div class="lights"><button type="button" class="lbtn" id="you2" disabled aria-label="Tap if you said step 2"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="you3" disabled aria-label="Tap if you said a detail for step 2"><span class="bulb"></span>DETAIL</button></div></div><div class="nrow fourrow" id="four1" hidden><span class="nlab">THE 4</span><div class="lights"><button type="button" class="lbtn" id="mod2" disabled aria-label="The 4: step 2"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="mod3" disabled aria-label="The 4: detail 2"><span class="bulb"></span>DETAIL</button></div></div></div></div></div><div class="chan" id="chan2"><div class="chead"><span class="cname">PICTURE</span><span class="cnum">3</span><span class="now"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg>NOW</span></div><div class="cbody"><div class="pic" id="pic2"><svg viewBox="0 0 300 170" role="img" aria-label="The three cards join like puzzle pieces. An arrow leads to a town with solar panels on its roofs and a battery. A fuel can is crossed out and labeled limit."><rect width="300" height="170" fill="#DCE7E6"/><path d="M8 12h36v13q9-4 9 5t-9 5v13H8z" fill="#CFE3D0" stroke="#2B2F3A" stroke-width="2.4" stroke-linejoin="round"/><path d="M44 12h36v13q9-4 9 5t-9 5v13H44V35q9 4 9-5t-9-5z" fill="#CBD0DA" stroke="#2B2F3A" stroke-width="2.4" stroke-linejoin="round"/><path d="M80 12h40v36H80V35q9 4 9-5t-9-5z" fill="#F3D9CF" stroke="#2B2F3A" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 43l10-20 6 10 5-7 8 17z" fill="#7FA37B" stroke="#2B2F3A" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 22q12 8 24-4" fill="none" stroke="#B3392F" stroke-width="2.2" stroke-linecap="round"/><rect x="57" y="19" width="8" height="10" rx="1.5" fill="#2F3747" stroke="#2B2F3A"/><rect x="67" y="19" width="8" height="10" rx="1.5" fill="#2F3747" stroke="#2B2F3A"/><rect x="57" y="31" width="8" height="10" rx="1.5" fill="#2F3747" stroke="#2B2F3A"/><rect x="67" y="31" width="8" height="10" rx="1.5" fill="#2F3747" stroke="#2B2F3A"/><g transform="translate(88 14) scale(0.72)"><path d="M1 47q0-20 15-20t15 20z" fill="#3E7C8C" stroke="#2B2F3A" stroke-width="2"/><circle cx="16" cy="14" r="11" fill="#B97F56" stroke="#2B2F3A" stroke-width="2"/><path d="M5 12q1-12 11-12t11 12q-5-6-11-6t-11 6z" fill="#2B2F3A"/><path d="M12 14v1.5M20 14v1.5" stroke="#2B2F3A" stroke-width="2" stroke-linecap="round"/><path d="M12 19q4 3 8 0" fill="none" stroke="#2B2F3A" stroke-width="1.5" stroke-linecap="round"/></g><path d="M128 30h30M147 19l12 11-12 11" fill="none" stroke="#2B2F3A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="8" y="62" width="102" height="98" rx="9" fill="#fff" stroke="#2B2F3A" stroke-width="2.2"/><g transform="translate(19 72) scale(1.45)"><path d="M2 10L8 2h15l5 6v26q0 3-3 3H5q-3 0-3-3z" fill="#B3392F" stroke="#2B2F3A" stroke-width="2" stroke-linejoin="round"/><path d="M10 8h10" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M15 15q-7 9-7 13a7 7 0 0 0 14 0q0-4-7-13z" fill="#fff"/></g><text x="84" y="112" text-anchor="middle" font-family="Atkinson Hyperlegible,Arial,sans-serif" font-weight="700" font-size="40" fill="#2B2F3A">$</text><path d="M20 72l78 56M98 72L20 128" stroke="#B3392F" stroke-width="6" stroke-linecap="round"/><text x="59" y="152" text-anchor="middle" font-family="Atkinson Hyperlegible,Arial,sans-serif" font-weight="700" font-size="18" fill="#2B2F3A">LIMIT</text><path d="M120 128L160 70l24 26 34-46 74 78v32H120z" fill="#8FB38A"/><path d="M120 128L160 70l24 26 34-46 74 78" fill="none" stroke="#2B2F3A" stroke-width="1.8" stroke-linejoin="round"/><path d="M120 146h172v14H120z" fill="#C9B48A"/><circle cx="266" cy="28" r="14" fill="#F4B41A" stroke="#2B2F3A" stroke-width="2"/><path d="M266 6v-3M266 53v-3M241 28h3M288 28h3M249 11l2 2M283 45l-2-2M283 11l-2 2M249 45l2-2" stroke="#2B2F3A" stroke-width="2.4" stroke-linecap="round"/><rect x="130" y="120" width="36" height="27" fill="#F2C9A0" stroke="#2B2F3A" stroke-width="2"/><path d="M144 147v-13h9v13" fill="#8A5A3C" stroke="#2B2F3A" stroke-width="1.6"/><path d="M126 120l7-19h34l7 19z" fill="#2F5C8F" stroke="#2B2F3A" stroke-width="2" stroke-linejoin="round"/><path d="M129 111h40M141 101l-2 19M157 101l3 19" stroke="#BFD6EE" stroke-width="1.5"/><rect x="180" y="120" width="36" height="27" fill="#F6E3A8" stroke="#2B2F3A" stroke-width="2"/><path d="M194 147v-13h9v13" fill="#8A5A3C" stroke="#2B2F3A" stroke-width="1.6"/><path d="M176 120l7-19h34l7 19z" fill="#2F5C8F" stroke="#2B2F3A" stroke-width="2" stroke-linejoin="round"/><path d="M179 111h40M191 101l-2 19M207 101l3 19" stroke="#BFD6EE" stroke-width="1.5"/><path d="M218 138h12" stroke="#2B2F3A" stroke-width="3"/><rect x="232" y="113" width="50" height="35" rx="4" fill="#3C4656" stroke="#2B2F3A" stroke-width="2.2"/><rect x="240" y="107" width="10" height="6" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.6"/><rect x="264" y="107" width="10" height="6" fill="#9AA3B2" stroke="#2B2F3A" stroke-width="1.6"/><path d="M240 131h10M245 126v10M264 131h10" stroke="#F4B41A" stroke-width="3.4" stroke-linecap="round"/></svg></div><div class="pair"><div class="nrow minerow"><div class="ncol"><div class="nlabs"><label class="nlab yours" id="nl2" for="n2">YOUR NOTE</label><span class="count" id="c2"></span></div><textarea class="nin" id="n2" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your note for picture 3"></textarea><div class="ro" id="r2" hidden></div><div class="nudge" id="u2">That is a sentence. Make it a note.</div></div><div class="lights"><button type="button" class="lbtn" id="you4" disabled aria-label="Tap if you said step 3"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="you5" disabled aria-label="Tap if you said a detail for step 3"><span class="bulb"></span>DETAIL</button></div></div><div class="nrow fourrow" id="four2" hidden><span class="nlab">THE 4</span><div class="lights"><button type="button" class="lbtn" id="mod4" disabled aria-label="The 4: step 3"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="mod5" disabled aria-label="The 4: detail 3"><span class="bulb"></span>DETAIL</button></div></div></div></div></div></div></section>
+<section class="zone z-foot"><div class="footrow"><div class="status" id="status" aria-live="polite"></div><div class="btns"><button type="button" class="btn sec" id="btnNext">Next</button><button type="button" class="btn go" id="btnSubmit" disabled>Submit</button></div></div></section>
+</main></div></div>
+<script>
+(function(){
+"use strict";
+var A={"dir_listen": "[BASE64_DIR_LISTEN]",
+"dir_record": "[BASE64_DIR_RECORD]",
+"dir_check": "[BASE64_DIR_CHECK]",
+"dir_model": "[BASE64_DIR_MODEL]",
+"pres_intro": "[BASE64_PRES_INTRO]",
+"pres_p1": "[BASE64_PRES_P1]",
+"pres_p2": "[BASE64_PRES_P2]",
+"pres_p3": "[BASE64_PRES_P3]",
+"pres_close": "[BASE64_PRES_CLOSE]",
+"question": "[BASE64_QUESTION]",
+"reprompt": "[BASE64_REPROMPT]",
+"model1": "[BASE64_MODEL1]",
+"model2": "[BASE64_MODEL2]",
+"model3": "[BASE64_MODEL3]",
+"model4": "[BASE64_MODEL4]",
+"model5": "[BASE64_MODEL5]",
+"model6": "[BASE64_MODEL6]"};
+var CH=[{}, {}, {}];
+var MAXW=8;
+
+var PHASES=[{"id": "listen", "name": "Listen and write", "tier": "YOUR TURN", "dir": "You will hear the presentation one time. Write a short note for each picture while you listen."}, {"id": "record", "name": "Say and record", "tier": "YOUR TURN", "dir": "Summarize the presentation about how a team used sources to solve a problem.", "clip": "question"}, {"id": "check", "name": "Play and check", "tier": "YOUR TURN", "dir": "Play your summary. Tap a light for each piece you hear yourself say."}, {"id": "model", "name": "Compare with a 4", "tier": "TEACHING", "dir": "Listen to a 4 on the same presentation. Compare its lights with your lights."}];
+var PIECES=["Step 1","Detail 1","Step 2","Detail 2","Step 3","Detail 3"];
+var SEGS=[["pres_intro",-1],["pres_p1",0],["pres_p2",1],["pres_p3",2],["pres_close",-1]];
+var S={phase:PHASES[0].id,presLatched:false,presRunning:false,presPlayed:false,seen:[false,false,false],
+  notes:["","",""],t2:"idle",rescue:"idle",you:[0,0,0,0,0,0],
+  modelLit:0,modelStarted:false,replaying:false,submitted:false,err:""};
+var takes={},urls={};
+function $(id){return document.getElementById(id);}
+function idxOf(p){for(var i=0;i<PHASES.length;i++){if(PHASES[i].id===p)return i;}return 0;}
+function words(t){t=t.trim();return t?t.split(/\s+/).length:0;}
+
+/* AUDIO. One player for every clip, one separate player for the presentation. */
+function clipUrl(k){
+  if(urls[k])return urls[k];
+  var b=A[k];if(!b||b.charAt(0)==="[")return null;
+  var s=atob(b),n=s.length,u=new Uint8Array(n);while(n--)u[n]=s.charCodeAt(n);
+  return urls[k]=URL.createObjectURL(new Blob([u],{type:"audio/mpeg"}));
+}
+var player=new Audio(),presPlayer=new Audio(),curBtn=null,curStop=null;
+function stopCurrent(){
+  player.onended=null;player.onerror=null;player.pause();
+  if(curBtn){curBtn.classList.remove("playing");}
+  var f=curStop;curBtn=null;curStop=null;if(f)f();
+}
+function playAudio(url,btn,onEnd,onStop){
+  if(S.presRunning||liveKey())return false;
+  if(btn&&curBtn===btn){stopCurrent();return false;}
+  stopCurrent();if(!url)return false;
+  curBtn=btn;curStop=onStop||null;if(btn)btn.classList.add("playing");
+  function fin(){player.onended=null;player.onerror=null;
+    if(curBtn){curBtn.classList.remove("playing");}curBtn=null;curStop=null;if(onEnd)onEnd();}
+  player.onended=fin;player.onerror=stopCurrent;player.src=url;
+  var p=player.play();if(p&&p.catch)p.catch(function(e){if(e&&e.name==="AbortError")return;stopCurrent();});
+  return true;
+}
+/* Plays a list of clips as one control. each(n) runs when clip n has been said. */
+function playList(keys,btn,each,onStop){
+  var i=0;
+  function next(){
+    if(i>=keys.length){if(btn)btn.classList.remove("playing");return;}
+    var ok=playAudio(clipUrl(keys[i]),null,function(){i++;each(i);next();},function(){if(btn)btn.classList.remove("playing");if(onStop)onStop();});
+    if(ok&&btn){curBtn=btn;btn.classList.add("playing");}
+  }
+  if(btn&&curBtn===btn){stopCurrent();return;}
+  next();
+}
+
+/* GATES */
+function liveKey(){return S.t2==="live"?"t2":S.rescue==="live"?"rescue":"";}
+function notesDone(){return S.notes.every(function(t){return t.trim().length>0;});}
+function canReach(i){
+  if(i<=idxOf("listen"))return true;
+  if(i===idxOf("record"))return S.presPlayed&&notesDone();
+  return S.t2==="done";
+}
+function paintRail(idx){
+  PHASES.forEach(function(x,i){
+    var b=$("pill-"+x.id);
+    b.className="pill"+(i===idx?" cur":i<idx?" done":"");
+    b.disabled=S.presRunning||!!liveKey()||(i>idx&&!canReach(i));
+    if(i===idx)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");
+    b.firstChild.innerHTML=i<idx?'<svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1.5 6.5l3.6 3.7L12.5 1.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>':String(i+1);
+  });
+  var nx=$("btnNext");
+  if(idx<PHASES.length-1){nx.hidden=false;nx.textContent="Next: "+PHASES[idx+1].name;nx.disabled=S.presRunning||!!liveKey()||!canReach(idx+1);}
+  else nx.hidden=true;
+}
+function go(p){if(S.presRunning||liveKey())return;stopCurrent();S.phase=p;S.err="";render();}
+
+/* RENDER */
+var rail=$("rail");
+PHASES.forEach(function(p,i){
+  var b=document.createElement("button");b.type="button";b.className="pill";b.id="pill-"+p.id;
+  b.innerHTML='<span class="pip">'+(i+1)+'</span><span>'+p.name+'</span>';
+  b.addEventListener("click",function(){if(i<=idxOf(S.phase)||canReach(i))go(p.id);});rail.appendChild(b);
+});
+function fit(el){el.style.height="auto";el.style.height=Math.max(44,el.scrollHeight+2)+"px";}
+function paintCount(i){
+  var n=words(S.notes[i]);$("c"+i).textContent=n+" / "+MAXW+" words";$("c"+i).className="count"+(n>MAXW?" over":"");
+  $("u"+i).className="nudge"+(S.phase==="listen"&&n>MAXW?" on":"");
+}
+function paintLights(){
+  
+  for(var k=0;k<6;k++){
+    var on=S.you[k];
+    var e=$("you"+k);e.firstChild.className="bulb"+(on?" on":"")+(on===2?" second":"");
+    e.setAttribute("aria-pressed",on?"true":"false");
+    e.disabled=S.phase!=="check"||S.submitted||!!liveKey();
+    $("mod"+k).firstChild.className="bulb"+(S.modelLit>k?" on":"");
+  }
+}
+function recUI(id,st){$(id).className="rec"+(st==="live"?" live":st==="done"?" have":"");}
+function render(){
+  var p=S.phase,idx=idxOf(p),ph=PHASES[idx],lk=liveKey();
+  $("dirs").className="zone z-title dirs "+(ph.tier==="TEACHING"?"teach":"turn");
+  $("dirTier").textContent=ph.tier;$("dirName").textContent=ph.name;$("dirBody").textContent=ph.dir;
+  $("btnDir").disabled=S.presRunning||!!lk;
+  PHASES.forEach(function(x){$("ph-"+x.id).className="phase"+(x.id===p?" on":"");});
+  paintRail(idx);
+  $("boardLab").textContent="Your three pictures \u00b7 Three sources, one problem";
+  for(var i=0;i<3;i++){
+    
+    var w=p==="listen",n=$("n"+i),r=$("r"+i),val=S.notes[i].trim();
+    n.hidden=!w;r.hidden=w;$("c"+i).hidden=!w;
+    n.placeholder=S.presPlayed?"finish your note":"write as you listen";
+    if(w)fit(n);
+    r.textContent=val||"no note yet";r.className="ro"+(val?"":" empty");
+    paintCount(i);$("four"+i).hidden=p!=="model";
+  }
+  paintLights();
+  var bp=$("btnPres");bp.disabled=S.presLatched;bp.classList.toggle("playing",S.presRunning);
+  $("presLabel").textContent=S.presRunning?"Playing":S.presPlayed?"Played once":"Play the presentation";
+  $("presStat").textContent=S.err&&p==="listen"?S.err:S.presPlayed?"The presentation is over. It will not play again. Take your time and finish your notes.":S.presRunning?"Playing. Write in the note boxes now.":"You get one listen. Write in the note boxes while it plays.";
+  paintNotesStat();
+  var err=S.err&&p==="record"?S.err:"";
+  
+  var open=true;
+  $("take2").className="take"+(S.t2==="done"?" have":"");recUI("rec2",S.t2);
+  $("rec2").disabled=!open||(!!lk&&lk!=="t2");
+  $("stat2").textContent=!open?"Opens after recording 1.":S.t2==="live"?"Recording. Tap the square to stop.":S.t2==="done"?"Saved. Your teacher scores this one.":err||"Tap the red circle to start.";
+  $("btnAsk").disabled=!!lk;$("btnRep").disabled=!!lk;
+  $("btnReplay").disabled=!!lk;$("btnReplay").classList.toggle("playing",S.replaying);
+  $("replayLabel").textContent=S.replaying?"Playing your summary":"Play my full summary";
+  var lit=S.you.filter(Boolean).length;$("litRead").textContent=lit+" of 6 lights on";
+  var shut=S.modelStarted||S.submitted,showR=lit<6||S.rescue==="live";
+  $("rescue").hidden=!showR;$("allgood").hidden=showR;
+  recUI("recR",S.rescue==="done"?"idle":S.rescue);$("recR").disabled=S.rescue==="done"||(shut&&S.rescue!=="live");
+  $("rescueSub").textContent=S.rescue==="done"?"Saved. Now tap the lights you just added. They get a white ring.":S.rescue==="live"?"Recording. Tap the square to stop.":shut?"This chance is closed now.":S.err&&p==="check"?S.err:"Say only what you missed. Your dark lights show what that is.";
+  $("allgood").textContent=S.rescue==="done"?"All six lights are on. The white rings show what you added.":"All six lights are on. You said a step and a detail for every picture.";
+  var gaps=PIECES.filter(function(_,i){return !S.you[i];});
+  $("compare").textContent=S.modelLit<6?"Watch both rows. A light that only the 4 turns on is your target.":gaps.length?"Your targets next time: "+gaps.join(", ")+".":"You matched the 4 on every light.";
+  var last=idx===PHASES.length-1,sub=$("btnSubmit"),heard=S.modelLit>=6;
+  sub.disabled=S.t2!=="done"||S.submitted||!last||!!lk;
+  sub.className="btn go"+(last&&!heard?" wait":"");
+  $("btnModel").className="btn "+(heard?"sec":"go");
+  var m="",ok=false;
+  if(S.submitted){m="Submitted. You are finished.";ok=true;}
+  else if(S.t2!=="done")m="Your summary is not recorded yet.";
+  else if(!last)m="Your summary is saved. You will submit on the last step.";
+  else if(!heard)m="Play the 4 above. Then submit.";
+  else{m="You heard the 4. You can submit now.";ok=true;}
+  if(p==="listen"&&S.presPlayed&&!notesDone())m="Write a note under all three pictures. Then go on.";
+  $("status").textContent=m;$("status").className="status"+(ok?" ready":"");
+  
+}
+function paintNotesStat(){
+  $("notesStat").textContent=!S.presPlayed?"":notesDone()?"All three notes are written. You can go on.":"Write a note under all three pictures before you record.";
+}
+
+
+/* THE PRESENTATION: one play, no pause, no replay. Navigation cannot reach it. */
+$("btnPres").addEventListener("click",function(){
+  if(S.presLatched||liveKey())return;
+  stopCurrent();S.presLatched=true;S.presRunning=true;S.err="";
+  var i=0,heard=false,done=false;
+  function light(ch){for(var c=0;c<3;c++)$("chan"+c).classList.toggle("live",c===ch);}
+  function step(){
+    if(i>=SEGS.length){light(-1);S.presRunning=false;S.presPlayed=true;render();return;}
+    var ch=SEGS[i][1],u=clipUrl(SEGS[i][0]);light(ch);if(ch>=0)S.seen[ch]=true;render();done=false;
+    function next(){if(done)return;done=true;heard=true;i++;step();}
+    function fail(){if(done)return;done=true;
+      if(!heard){light(-1);S.presRunning=false;S.presLatched=false;S.err="The sound did not start. Check your volume and try again.";render();return;}
+      i++;step();}
+    if(!u){fail();return;}
+    presPlayer.onended=next;presPlayer.onerror=fail;presPlayer.src=u;
+    var p=presPlayer.play();if(p&&p.then)p.then(function(){heard=true;},function(e){if(e&&e.name!=="AbortError")fail();});
+  }
+  step();
+});
+
+/* NOTES */
+[0,1,2].forEach(function(i){
+  var n=$("n"+i);
+  n.addEventListener("keydown",function(e){if(e.key==="Enter")e.preventDefault();});
+  n.addEventListener("input",function(){
+    S.notes[i]=n.value.replace(/\n/g," ");fit(n);paintCount(i);paintNotesStat();paintRail(idxOf(S.phase));
+    $("status").textContent=S.presPlayed&&!notesDone()?"Write a note under all three pictures. Then go on.":S.t2==="done"?"Your summary is saved. You will submit on the last step.":"Your summary is not recorded yet.";
+  });
+});
+
+/* LIGHTS: the student taps them. The card never scores them. */
+[0,1,2,3,4,5].forEach(function(k){$("you"+k).addEventListener("click",function(){
+  if(S.phase!=="check"||S.submitted)return;S.you[k]=S.you[k]?0:(S.rescue==="done"?2:1);render();});});
+
+/* RECORDING */
+var rec=null,starting=false;
+function toggleRec(key){
+  if(S[key]==="live"){if(rec&&rec.state!=="inactive")rec.stop();return;}
+  if(S[key]==="done"){if(key!=="rescue")playAudio(takes[key].url,null,null,null);return;}
+  if(starting||liveKey()||S.submitted)return;
+  stopCurrent();S.err="";
+  function blocked(){starting=false;S.err="Microphone blocked. Allow the microphone, then try again.";render();}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){blocked();return;}
+  starting=true;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    var parts=[],t0=0;
+    try{rec=new MediaRecorder(st);}catch(e){st.getTracks().forEach(function(t){t.stop();});blocked();return;}
+    rec.ondataavailable=function(e){if(e.data&&e.data.size)parts.push(e.data);};
+    rec.onstop=function(){
+      st.getTracks().forEach(function(t){t.stop();});
+      if(Date.now()-t0<1000||!parts.length){S[key]="idle";S.err="That was too short. Try again.";render();return;}
+      var b=new Blob(parts,{type:rec.mimeType||"audio/webm"});takes[key]={blob:b,url:URL.createObjectURL(b)};
+      S[key]="done";render();
+    };
+    rec.start();t0=Date.now();starting=false;S[key]="live";render();
+  },blocked);
+}
+
+$("rec2").addEventListener("click",function(){toggleRec("t2");});
+$("recR").addEventListener("click",function(){if(S.rescue==="live"||(S.rescue==="idle"&&!S.modelStarted))toggleRec("rescue");});
+
+/* PLAY CONTROLS */
+$("btnDir").addEventListener("click",function(){playAudio(clipUrl(PHASES[idxOf(S.phase)].clip||"dir_"+S.phase),$("btnDir"));});
+$("btnAsk").addEventListener("click",function(){playAudio(clipUrl("question"),$("btnAsk"));});
+$("btnRep").addEventListener("click",function(){playAudio(clipUrl("reprompt"),$("btnRep"));});
+$("btnReplay").addEventListener("click",function(){
+  if(S.replaying){stopCurrent();return;}
+  if(!takes.t2)return;
+  function off(){S.replaying=false;render();}
+  if(playAudio(takes.t2.url,null,function(){if(!(takes.rescue&&playAudio(takes.rescue.url,null,off,off)))off();},off)){S.replaying=true;render();}
+});
+
+$("btnModel").addEventListener("click",function(){
+  var b=$("btnModel");if(curBtn===b){stopCurrent();return;}
+  if(S.t2!=="done")return;
+  var was=S.modelLit>=6;S.modelStarted=true;if(!was)S.modelLit=0;render();var n0=0;
+  playList(["model1","model2","model3","model4","model5","model6"],b,function(n){if(!was){S.modelLit=n;paintLights();if(n>=6)render();}});
+});
+$("btnNext").addEventListener("click",function(){var i=idxOf(S.phase);if(i<PHASES.length-1&&canReach(i+1))go(PHASES[i+1].id);});
+
+/* SUBMIT: one tap, one time. The package below is what the school's script receives. */
+$("btnSubmit").addEventListener("click",function(){
+  if(S.submitted||S.t2!=="done"||S.phase!=="model"||liveKey())return;
+  stopCurrent();S.submitted=true;
+  var dark=PIECES.filter(function(_,i){return !S.you[i];});
+  window.DTR_SUBMISSION={tag:"SSA-HS10-L2-13001400-HSSCIENG910-AGS-LAT",deck:"B",summary:takes.t2.blob,secondTake:takes.rescue?takes.rescue.blob:null,lights:S.you.slice(),lightsOn:6-dark.length,dark:dark};
+  document.dispatchEvent(new CustomEvent("dtr-submit",{detail:window.DTR_SUBMISSION}));
+  render();
+});
+render();
+})();
+</script>
+</body>
+</html>
