@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break It Until It Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;family=IBM+Plex+Mono:wght@500&amp;family=Caveat:wght@700&amp;display=swap">
+<style>
+:root{--level:#2E7D32;--deep:#1B5E20;--level-soft:rgba(46,125,50,.14);
+--mine:#C98A06;--mine-lit:#E3A82B;--mine-deep:#6E4F05;--done:#0F7A52;--done-deep:#0A5637;--done-bg:#E7F6EF;
+--todo:#C2305A;--todo-bg:#FFF4F7;--live:#C62828;--ink:#1A2230;--muted:#5B6B7F;--faint:#8C96A5;
+--ground:#F4F1EA;--panel:#FFFFFF;--edge:#E2DED3;
+--board:color-mix(in srgb, var(--level) 8%, #FFFFFF);--board-bd:color-mix(in srgb, var(--level) 22%, #FFFFFF);
+--chan:#FFFFFF;--chan-bd:color-mix(in srgb, var(--level) 16%, #FFFFFF);
+--strip:color-mix(in srgb, var(--level) 6%, #F7F5F0);
+--paper:#FFFDF6;--handink:#1F3A93;--off:#9AA3B2;
+--display:"Fraunces",ui-serif,Georgia,serif;--body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--hand:"Caveat","Bradley Hand",cursive;--math:Georgia,"Iowan Old Style",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--body);-webkit-text-size-adjust:100%;line-height:1.5}
+button{font-family:var(--body);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.page{max-width:1280px;margin:0 auto;padding-bottom:48px}
+.wrap{padding:0 40px}
+.mast{background:var(--level);color:#fff;padding:24px 40px 28px}
+.brandrow{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.brand{font-size:12px;font-weight:700;letter-spacing:.18em;padding-top:8px}
+.badge{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:7px 15px;font-size:13px;font-weight:700;white-space:nowrap}
+.title{clear:both;text-align:center;font-family:var(--display);font-size:46px;font-weight:700;margin:16px 0 6px;letter-spacing:-.015em;line-height:1.05}
+.subtitle{text-align:center;font-size:13.5px;font-weight:700;letter-spacing:.02em;overflow-wrap:anywhere}
+.shell{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--edge);border-radius:20px;overflow:hidden;margin-top:20px;box-shadow:0 4px 18px rgba(26,34,48,.07)}
+.zone{padding:20px 24px}
+.zone+.zone{border-top:1px solid var(--edge)}
+.z-rail{order:1;background:#FBF9F4;padding:15px 24px}
+.z-title{order:2}
+.z-act{order:3}
+.z-board{order:4;background:var(--board)}
+.z-foot{order:5;background:#FBF9F4}
+.rail{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.pill{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 17px 0 7px;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink);border:2px solid var(--edge)}
+.pip{width:30px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--edge);color:var(--ink)}
+.pill.cur{font-size:16px;background:color-mix(in srgb, var(--level) 15%, #fff);border-color:color-mix(in srgb, var(--level) 45%, #fff);color:var(--deep);box-shadow:0 0 0 4px var(--level-soft)}
+.pill.cur .pip{background:var(--level);color:#fff}
+.pill.done{background:#F2F0EA;border-color:#DCD6C8;color:var(--done-deep);font-style:italic}
+.pill.done .pip{background:color-mix(in srgb, var(--done) 16%, #fff);border:1.5px solid color-mix(in srgb, var(--done) 38%, #fff);color:var(--done-deep);font-style:normal}
+.pill:not(.cur):not(.done){opacity:.42}
+.pill[disabled]{cursor:not-allowed}
+.dirs{display:flex;gap:18px;align-items:flex-start}
+.aud{width:46px;height:46px;min-width:46px;border-radius:999px;border:1.5px solid var(--edge);background:#fff;color:var(--deep);display:flex;align-items:center;justify-content:center;padding:0 0 0 3px;cursor:pointer}
+.tier{font-size:10.5px;font-weight:700;letter-spacing:.2em;color:var(--deep)}
+.dirs.turn .tier{color:var(--mine-deep)}
+.dirname{font-family:var(--display);font-size:21px;font-weight:700;margin:1px 0 2px}
+.dirbody{font-size:17px;line-height:1.6}
+.two{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.phase{display:none}
+.phase.on{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:54px;padding:0 24px;border-radius:999px;border:0;font-size:17px;font-weight:700;cursor:pointer}
+.btn.go{background:var(--level);color:#fff;box-shadow:0 0 0 5px var(--level-soft)}
+.btn.go[disabled],.btn.wait{background:color-mix(in srgb, var(--level) 17%, #fff);color:var(--deep);box-shadow:none}
+.btn.sec{background:#fff;color:var(--ink);border:2px solid #CFC9BB}
+.btn[disabled]{cursor:not-allowed}
+.btn.sec[disabled]{opacity:.45}
+.note{font-size:15px;color:#4C5666;line-height:1.5}
+
+.hintbox{background:#FBF7EC;border:1px solid var(--edge);border-radius:12px;padding:13px 15px;display:flex;flex-direction:column;gap:5px}
+.hintbox .k{font-size:11px;font-weight:700;letter-spacing:.14em}
+.hintbox .good{font-family:var(--hand);font-size:26px;font-weight:700;color:var(--handink);line-height:1.15}
+.hintbox .bad{font-size:13.5px;color:var(--muted);text-decoration:line-through}
+
+.take{flex:1 1 300px;border-radius:14px;padding:15px 17px;display:flex;flex-direction:column;gap:10px;border:2px dashed var(--todo);background:var(--todo-bg)}
+.take.have{border:2px solid var(--done);background:var(--done-bg)}
+.takehead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kick{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:#4C5666}
+.tname{font-family:var(--display);font-size:21px;font-weight:700}
+.tsub{font-size:15px;color:#3E4858}
+.tsub ul{margin:4px 0 0;padding-left:20px}
+.asks{display:flex;gap:12px;align-items:flex-start}
+.tstat{font-size:13.5px;font-weight:700;color:#4C5666}
+.rec{width:58px;height:58px;min-width:58px;border-radius:999px;border:3px solid var(--todo);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:var(--done)}
+.rec[disabled]{opacity:.4;cursor:not-allowed}
+.rec .dot{width:22px;height:22px;border-radius:999px;background:var(--todo)}
+.rec svg{display:none;margin-left:3px}
+.rec.live{background:var(--live);border-color:var(--live);animation:ssa-pulse 1.4s ease-in-out infinite}
+.rec.live .dot{width:18px;height:18px;border-radius:3px;background:#fff}
+.rec.have{border-color:var(--done)}
+.rec.have .dot{display:none}
+.rec.have svg{display:block}
+.rescue{background:#FFF8E7;border:2px solid var(--mine-lit);border-radius:14px;padding:17px 19px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.rescue .q{font-family:var(--display);font-size:23px;font-weight:700;line-height:1.25;margin:3px 0}
+.rescue .k{font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--mine-deep)}
+.rescue .s{font-size:14px;color:#4C5666}
+.allgood{background:var(--done-bg);border:1px solid var(--done);border-radius:14px;padding:17px 19px;font-size:16px;line-height:1.5;color:var(--done-deep)}
+.lit{font-family:var(--display);font-size:30px;font-weight:700;line-height:1.2}
+.quiet{background:#F2F0EA;border:1px solid var(--edge);border-radius:12px;padding:12px 15px;font-size:14.5px;color:#4C5666}
+.boardlab{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--deep);margin-bottom:12px;text-transform:uppercase}
+.board{border:1px solid var(--board-bd);border-radius:22px;padding:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.chan{background:var(--chan);border:1px solid var(--chan-bd);border-radius:16px;overflow:hidden;box-shadow:0 3px 10px rgba(26,34,48,.07)}
+.chead{background:#F1EEE6;padding:9px 15px 10px;border-bottom:1px solid var(--chan-bd);display:flex;align-items:center;gap:8px;min-height:50px}
+.cname{font-size:10.5px;font-weight:700;letter-spacing:.2em}
+.cnum{font-family:var(--display);font-size:24px;font-weight:700;margin-left:-2px;line-height:1.2}
+.now{display:none;align-items:center;gap:6px;margin-left:auto;font-size:11.5px;font-weight:700;letter-spacing:.12em}
+.chan.live .now{display:flex}
+.chan.live .chead{background:var(--live);color:#fff}
+.chan.live{box-shadow:0 0 0 4px rgba(198,40,40,.26),0 6px 18px rgba(26,34,48,.13)}
+.cbody{padding:14px;display:flex;flex-direction:column;gap:13px}
+.pic{background:#EDEAE2;border-radius:10px;overflow:hidden;line-height:0}
+.pic svg{width:100%;height:170px;display:block}
+.pair{border:1px solid var(--board-bd);border-radius:11px;overflow:hidden}
+.nrow{padding:10px 12px;display:flex;gap:10px;align-items:center}
+.nrow+.nrow{border-top:1px solid var(--board-bd)}
+.ncol{flex:1 1 auto;min-width:0}
+.nrow.givenrow{border-left:5px solid #CFC9BB;background:var(--strip)}
+.nrow.minerow{border-left:5px solid var(--mine-lit);background:var(--paper)}
+.nrow.fourrow{background:#fff;border-left:5px solid var(--edge);justify-content:space-between}
+.nlab{font-size:10px;font-weight:700;letter-spacing:.18em;color:#4C5666;display:block}
+.nlab.yours{color:var(--mine-deep)}
+.nlabs{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.gnote{font-family:var(--mono);font-size:13.5px;min-height:22px;margin-top:3px}
+.gnote.off{color:#6E685A}
+.nin{display:block;width:100%;border:0;border-bottom:2px solid rgba(201,138,6,.4);border-radius:0;background:transparent;font-family:var(--hand);font-size:28px;font-weight:700;color:var(--handink);min-height:44px;padding:0 2px;line-height:1.2;resize:none;overflow:hidden}
+.nin:focus{border-bottom-color:var(--mine-lit);outline:none}
+.nin::placeholder{font-family:var(--body);font-size:12.5px;font-weight:400;font-style:italic;color:#B5AF9F;opacity:1}
+.ro{font-family:var(--hand);font-size:28px;font-weight:700;color:var(--handink);line-height:1.2;min-height:44px;overflow-wrap:anywhere}
+.ro.empty{font-family:var(--body);font-size:12.5px;font-weight:400;font-style:italic;color:#6E685A;line-height:44px}
+.count{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.count.over{color:var(--todo)}
+.nudge{font-size:13.5px;font-weight:700;color:var(--todo);display:none;margin-top:4px}
+.nudge.on{display:block}
+.lights{display:flex;flex-direction:column;gap:2px}
+.fourrow .lights{flex-direction:row}
+.lbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:54px;min-height:44px;padding:0;background:transparent;border:0;cursor:pointer;color:var(--ink);font-size:9.5px;font-weight:700;letter-spacing:.1em;line-height:1.2}
+.lbtn[disabled]{cursor:default}
+.bulb{width:22px;height:22px;border-radius:999px;border:2px dashed #BDB7A8;background:#fff;transition:all .25s}
+.bulb.on{border:2px solid var(--mine-lit);background:var(--mine-lit);box-shadow:0 0 0 4px rgba(227,168,43,.3),0 0 18px rgba(227,168,43,.72)}
+.bulb.on.second{box-shadow:inset 0 0 0 3px #fff,0 0 0 4px rgba(227,168,43,.3),0 0 18px rgba(227,168,43,.72)}
+
+.sup{background:#EAF6F3;border:1px solid #BCE0D8;border-left:4px solid #0F7A6B;border-radius:10px;padding:11px 13px;display:flex;flex-direction:column;gap:8px}
+.sup .st{font-size:10.5px;font-weight:700;letter-spacing:.18em;color:#0A5349}
+.sup .sb{font-size:14px;line-height:1.5;color:#0A3B34;overflow-wrap:break-word}
+.supbtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;background:#fff;color:#0A5349;border:1.5px solid #0F7A6B;border-radius:999px;padding:0 16px;min-height:44px;font-size:12px;font-weight:700;letter-spacing:.1em;cursor:pointer}
+.supbtn[disabled]{opacity:.45}
+.alignfoot{margin-top:20px;padding:17px 4px 0;border-top:1px solid var(--edge);font-size:12.5px;color:var(--muted);line-height:1.65}
+
+.sq{display:none;width:13px;height:13px;border-radius:2px;background:currentColor}
+.playing .pi{display:none}
+.playing .sq{display:block}
+.aud.playing{color:var(--live);border-color:var(--live);padding-left:0}
+.footrow{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.status{font-size:15px;font-weight:700;color:var(--muted);flex:1 1 240px}
+.status.ready{color:var(--done-deep)}
+.btns{display:flex;gap:14px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@keyframes ssa-pulse{0%,100%{opacity:1}50%{opacity:.72}}
+@media (prefers-reduced-motion:reduce){.rec.live{animation:none}.bulb{transition:none}}
+@media (max-width:900px) and (min-width:561px){.board{gap:12px;padding:12px}.cbody{padding:10px}.nrow{padding:9px 8px;gap:6px}}
+@media (max-width:560px){.mast{padding:18px 16px 22px}.wrap{padding:0 12px}.title{font-size:33px}.dirbody{font-size:16px}.zone{padding:18px 16px}.z-rail{padding:14px 16px}.board{grid-template-columns:1fr;padding:12px}.dirs{gap:13px}.rescue{padding:15px 14px}}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="mast"><div class="brandrow"><div class="brand">DTR SUMMARIZE A PRESENTATION</div><div class="badge">ELPAC Level 2 &middot; Lexile ≥1400L</div></div>
+<h1 class="title">Break It Until It Works</h1>
+<div class="subtitle">Two teams. One camp. Water for every home.</div>
+<div class="subtitle">HS9 &middot; HS ENGINEERING DESIGN 9&ndash;10 &middot; DECK A &middot; SSA-HS9-L2-1400P-HSSCIENG910-DBT-IMR</div></header>
+<div class="wrap"><main class="shell">
+<nav class="zone z-rail" aria-label="Steps"><div class="rail" id="rail"></div></nav>
+<section class="zone z-title dirs" id="dirs" aria-label="Directions"><button type="button" class="aud" id="btnDir" aria-label="Hear the directions"><svg class="pi" width="15" height="18" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span></button><div><div class="tier" id="dirTier"></div><div class="dirname" id="dirName"></div><div class="dirbody" id="dirBody"></div></div></section>
+<section class="zone z-act" aria-label="What you do now">
+<div class="phase" id="ph-demo"><div class="two"><div class="col" style="flex:1 1 300px"><button type="button" class="btn go" id="btnDemo"><svg class="pi" width="18" height="21" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span>Play a 4 on another topic</button><div class="note">Look at the three pictures below. Each light turns on when the student says that part.</div></div><div class="hintbox" style="flex:1 1 300px"><div class="k" style="color:var(--done-deep)">A NOTE LOOKS LIKE THIS</div><div class="good">my face on screen</div><div class="k" style="color:var(--todo);margin-top:4px">NOT LIKE THIS</div><div class="bad">I can see my face on the screen.</div></div></div></div>
+<div class="phase" id="ph-listen"><div class="col"><button type="button" class="btn go" id="btnPres"><svg class="pi" width="18" height="21" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span><span id="presLabel">Play the presentation</span></button><div class="note" id="presStat" aria-live="polite"></div><div class="note" id="notesStat"></div></div></div>
+<div class="phase" id="ph-record"><div class="note" style="margin-bottom:14px">You record two times. First the steps only. Then your full summary. The second one is scored.</div><div class="two"><div class="take" id="take1"><div class="takehead"><div><div class="kick">RECORDING 1 OF 2 &middot; NOT SCORED</div><div class="tname">Steps only</div><div class="tsub">About 20 seconds. Say the three given notes in order.</div></div><button type="button" class="rec" id="rec1" aria-label="Recording 1. Steps only"><span class="dot"></span><svg class="pi" width="20" height="24" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg></button></div><div class="tstat" id="stat1" aria-live="polite"></div></div>
+<div class="take" id="take2"><div class="takehead"><div><div class="kick">RECORDING 2 OF 2 &middot; THIS ONE IS SCORED</div><div class="tname">Full summary</div></div><button type="button" class="rec" id="rec2" aria-label="Record your full summary"><span class="dot"></span><svg class="pi" width="20" height="24" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg></button></div><div class="asks"><button type="button" class="aud" id="btnAsk" aria-label="Hear the question"><svg class="pi" width="15" height="18" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span></button><div class="tsub"><b>Summarize the presentation about how to solve a big water problem.</b><ul><li>Explain what a subproblem is.</li><li>Include all the steps.</li><li>Use relevant details and clear language.</li></ul></div></div><div class="tsub">Under every picture, say the given note and your note.</div><div class="tstat" id="stat2" aria-live="polite"></div></div></div></div>
+<div class="phase" id="ph-check"><div class="two"><div class="col" style="flex:0 1 290px"><button type="button" class="btn go" id="btnReplay"><svg class="pi" width="18" height="21" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span><span id="replayLabel">Play my full summary</span></button><div class="lit" id="litRead" aria-live="polite"></div><div class="note">The lights show what you said. They are not your score.</div></div>
+<div style="flex:1 1 370px;min-width:0"><div class="rescue" id="rescue"><div><div class="k">ONE MORE CHANCE &middot; ONE TIME ONLY</div><div class="asks"><button type="button" class="aud" id="btnRep" aria-label="Hear the teacher's question"><svg class="pi" width="15" height="18" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span></button><div class="q">What else can you tell me about what you heard?</div></div><div class="s" id="rescueSub" aria-live="polite"></div></div><button type="button" class="rec" id="recR" aria-label="Record what you missed"><span class="dot"></span><svg class="pi" width="20" height="24" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg></button></div><div class="allgood" id="allgood" hidden></div></div></div></div>
+<div class="phase" id="ph-model"><div class="two"><div class="col" style="flex:1 1 270px"><button type="button" class="btn go" id="btnModel"><svg class="pi" width="18" height="21" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span>Play a 4 on this one</button><div class="note" id="compare" aria-live="polite"></div></div><div class="quiet" style="flex:1 1 270px">Nothing is recorded here. Your summary is already saved.</div></div></div>
+</section>
+<section class="zone z-board" aria-label="Three pictures"><div class="boardlab" id="boardLab"></div><div class="board"><div class="chan" id="chan0"><div class="chead"><span class="cname">PICTURE</span><span class="cnum">1</span><span class="now"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg>NOW</span></div><div class="cbody"><div class="pic" id="pic0"><svg viewBox="0 0 300 170" role="img" aria-label="One large card shows homes and a water drop. Arrows go down to three small cards. Each small card has a question mark: a water drop, an empty tank, and an arrow to a home."><rect width="300" height="170" fill="#EDEAE2"/><rect x="52" y="8" width="196" height="64" rx="8" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2"/><path d="M78 24.2C84.5 34.6 91 41.1 91 47.6a13 13 0 0 1-26 0C65 41.1 71.5 34.6 78 24.2z" fill="#2F86B7" stroke="#2B2F3A" stroke-width="1.8"/><path d="M72.2 47.6q0 5.9 5.9 6.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="108" y="46.1" width="24" height="14.9" fill="#F2E3C6" stroke="#2B2F3A" stroke-width="1.9"/><path d="M104 46.1h32l-6-8H110z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="111.4" y="50.9" width="6.2" height="10.1" fill="#6A5442"/><rect x="142" y="46.1" width="24" height="14.9" fill="#E9D2B4" stroke="#2B2F3A" stroke-width="1.9"/><path d="M138 46.1h32l-6-8H144z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="145.4" y="50.9" width="6.2" height="10.1" fill="#6A5442"/><rect x="176" y="46.1" width="24" height="14.9" fill="#F6EBD6" stroke="#2B2F3A" stroke-width="1.9"/><path d="M172 46.1h32l-6-8H178z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="179.4" y="50.9" width="6.2" height="10.1" fill="#6A5442"/><rect x="210" y="46.1" width="24" height="14.9" fill="#F2E3C6" stroke="#2B2F3A" stroke-width="1.9"/><path d="M206 46.1h32l-6-8H212z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="213.4" y="50.9" width="6.2" height="10.1" fill="#6A5442"/><path d="M104 75L63.8 91.8" stroke="#2B2F3A" stroke-width="4" stroke-linecap="round"/><path d="M56 95L61.4 86.2L66.1 97.4z" fill="#2B2F3A"/><path d="M150 75L150.0 86.6" stroke="#2B2F3A" stroke-width="4" stroke-linecap="round"/><path d="M150 95L144.0 86.6L156.0 86.6z" fill="#2B2F3A"/><path d="M196 75L236.2 91.8" stroke="#2B2F3A" stroke-width="4" stroke-linecap="round"/><path d="M244 95L233.9 97.4L238.6 86.2z" fill="#2B2F3A"/><rect x="12" y="98" width="88" height="64" rx="8" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2"/><rect x="106" y="98" width="88" height="64" rx="8" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2"/><rect x="200" y="98" width="88" height="64" rx="8" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2"/><path d="M40 114.8C46.0 124.4 52 130.4 52 136.4a12 12 0 0 1-24 0C28 130.4 34.0 124.4 40 114.8z" fill="#2F86B7" stroke="#2B2F3A" stroke-width="1.8"/><path d="M34.6 136.4q0 5.4 5.4 6.0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><text x="74" y="141" font-family="Georgia,serif" font-size="32" font-weight="700" fill="#B3392F" text-anchor="middle">?</text><path d="M118 114.94v32.12a19.0 4.94 0 0 0 38 0v-32.12" fill="#fff" stroke="#2B2F3A" stroke-width="2.2" stroke-dasharray="4 4"/><ellipse cx="137.0" cy="114.94" rx="19.0" ry="4.94" fill="#fff" stroke="#2B2F3A" stroke-width="2.2" stroke-dasharray="4 4"/><text x="176" y="141" font-family="Georgia,serif" font-size="32" font-weight="700" fill="#B3392F" text-anchor="middle">?</text><path d="M208 136L219.5 136.0" stroke="#2F86B7" stroke-width="5" stroke-linecap="round"/><path d="M230 136L219.5 143.6L219.5 128.4z" fill="#2F86B7"/><rect x="235" y="132.1" width="24" height="14.9" fill="#F2E3C6" stroke="#2B2F3A" stroke-width="1.9"/><path d="M231 132.1h32l-6-8H237z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="238.4" y="136.9" width="6.2" height="10.1" fill="#6A5442"/><text x="276" y="141" font-family="Georgia,serif" font-size="32" font-weight="700" fill="#B3392F" text-anchor="middle">?</text></svg></div><div class="pic" id="dpic0" hidden><svg viewBox="0 0 300 170" role="img" aria-label="A person sits in a photo booth. Money goes into the machine and a face is on the screen."><rect width="300" height="170" fill="#EDEAE2"/><rect x="0" y="152" width="300" height="18" fill="#D9CDB4"/><rect x="14" y="10" width="272" height="144" rx="8" fill="#C65B4A" stroke="#2B2F3A" stroke-width="2.6"/><rect x="26" y="24" width="112" height="128" fill="#F4E3C4" stroke="#2B2F3A" stroke-width="2"/><rect x="60" y="126" width="48" height="8" rx="3" fill="#2B2F3A"/><path d="M84 134v18" stroke="#2B2F3A" stroke-width="6"/><path d="M64 128q0-40 20-40t20 40z" fill="#3E7C8C"/><path d="M96 104q22 20 44 14" fill="none" stroke="#3E7C8C" stroke-width="10" stroke-linecap="round"/><path d="M140 118l22 0" stroke="#8A5A3C" stroke-width="8" stroke-linecap="round"/><circle cx="84" cy="68" r="18" fill="#8A5A3C"/><path d="M64.9 66.2a19.1 19.1 0 0 1 38.2 0q-12.6-9.0-23.4-8.1-5.4 5.4-14.8 8.1z" fill="#2B2320"/><circle cx="77.5" cy="70.2" r="2.2" fill="#fff"/><circle cx="90.5" cy="70.2" r="2.2" fill="#fff"/><path d="M77.2 76.1q6.8 7.6 13.7 0" fill="none" stroke="#fff" stroke-width="2.34" stroke-linecap="round" stroke-linejoin="round" /><path d="M30 24v100" stroke="#7E3F74" stroke-width="4"/><path d="M35 24v97" stroke="#7E3F74" stroke-width="4"/><path d="M40 24v94" stroke="#7E3F74" stroke-width="4"/><path d="M45 24v91" stroke="#7E3F74" stroke-width="4"/><path d="M50 24v88" stroke="#7E3F74" stroke-width="4"/><rect x="156" y="24" width="118" height="70" rx="6" fill="#2B2F3A"/><rect x="164" y="31" width="102" height="56" rx="3" fill="#BFE0F0"/><path d="M194.0 85.2q2.8-16.8 21.0-16.8t21.0 16.8z" fill="#3E7C8C"/><circle cx="215" cy="53" r="14" fill="#8A5A3C"/><path d="M200.2 51.6a14.8 14.8 0 0 1 29.7 0q-9.8-7.0-18.2-6.3-4.2 4.2-11.5 6.3z" fill="#2B2320"/><circle cx="210.0" cy="54.7" r="1.7" fill="#fff"/><circle cx="220.0" cy="54.7" r="1.7" fill="#fff"/><path d="M209.7 59.3q5.3 5.9 10.6 0" fill="none" stroke="#fff" stroke-width="1.82" stroke-linecap="round" stroke-linejoin="round" /><rect x="178" y="104" width="54" height="30" rx="5" fill="#EEF2F5" stroke="#2B2F3A" stroke-width="2"/><path d="M188 118h34" stroke="#2B2F3A" stroke-width="4" stroke-linecap="round"/><rect x="163" y="110" width="28" height="15" rx="2" fill="#7FB287" stroke="#2B2F3A" stroke-width="1.8"/><circle cx="177" cy="117.500" r="3.600" fill="#EAF4EB"/></svg></div><div class="pair"><div class="nrow givenrow"><div class="ncol"><span class="nlab">GIVEN NOTE</span><div class="gnote off" id="g0">&hellip;</div></div><div class="lights"><button type="button" class="lbtn" id="you0" disabled aria-label="Tap if you said step 1"><span class="bulb"></span>STEP</button></div></div><div class="nrow minerow"><div class="ncol"><div class="nlabs"><label class="nlab yours" id="nl0" for="n0">YOUR NOTE</label><span class="count" id="c0"></span></div><textarea class="nin" id="n0" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your note for picture 1"></textarea><div class="ro" id="r0" hidden></div><div class="nudge" id="u0">That is a sentence. Make it a note.</div></div><div class="lights"><button type="button" class="lbtn" id="you1" disabled aria-label="Tap if you said a detail for step 1"><span class="bulb"></span>DETAIL</button></div></div><div class="nrow fourrow" id="four0" hidden><span class="nlab">THE 4</span><div class="lights"><button type="button" class="lbtn" id="mod0" disabled aria-label="The 4: step 1"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="mod1" disabled aria-label="The 4: detail 1"><span class="bulb"></span>DETAIL</button></div></div></div><div class="sup" id="sup0" hidden><div class="st">SMART SUPPORT</div><div class="sb">Use the given note and your note. Team Pipe creates three ____, which means that each is a smaller ____.</div><button type="button" class="supbtn" id="sb0" aria-label="Hear the support for picture 1"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span>SUPPORT</button></div></div></div><div class="chan" id="chan1"><div class="chead"><span class="cname">PICTURE</span><span class="cnum">2</span><span class="now"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg>NOW</span></div><div class="cbody"><div class="pic" id="pic1"><svg viewBox="0 0 300 170" role="img" aria-label="Three separate boxes that do not touch. The first shows three deep holes that reach water. The second shows a big tank. The third shows a pipe."><rect width="300" height="170" fill="#EDEAE2"/><rect x="10" y="18" width="86" height="134" rx="8" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2"/><rect x="107" y="18" width="86" height="134" rx="8" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2"/><rect x="204" y="18" width="86" height="134" rx="8" fill="#FFFDF6" stroke="#2B2F3A" stroke-width="2"/><rect x="16" y="56" width="74" height="90" fill="#C9A876"/><path d="M16 112q9.25 -4 18.5 0t18.5 0 18.5 0 18.5 0V146H16z" fill="#2F86B7"/><rect x="23.3" y="55" width="10" height="64" fill="#4A3A2A" stroke="#2B2F3A" stroke-width="1.4"/><rect x="48.0" y="55" width="10" height="64" fill="#4A3A2A" stroke="#2B2F3A" stroke-width="1.4"/><rect x="72.7" y="55" width="10" height="64" fill="#4A3A2A" stroke="#2B2F3A" stroke-width="1.4"/><path d="M16 56h74" stroke="#2B2F3A" stroke-width="2.4"/><path d="M53 29.2C57.0 35.6 61 39.6 61 43.6a8 8 0 0 1-16 0C45 39.6 49.0 35.6 53 29.2z" fill="#2F86B7" stroke="#2B2F3A" stroke-width="1.8"/><path d="M49.4 43.6q0 3.6 3.6 4.0" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M119 50.06v75.88a31.0 8.06 0 0 0 62 0v-75.88z" fill="#D5DCE2" stroke="#2B2F3A" stroke-width="2.2"/><rect x="129.5" y="71.4" width="40.9" height="42.3" rx="3" fill="#fff" stroke="#2B2F3A" stroke-width="1.6"/><path d="M130.5 84.3q6.8-4 13.3 0t13.3 0 13.3 0v28.5h-40.0z" fill="#2F86B7"/><ellipse cx="150.0" cy="50.06" rx="31.0" ry="8.06" fill="#EEF2F5" stroke="#2B2F3A" stroke-width="2.2"/><path d="M214 60h30q10 0 10 10v34q0 10 10 10h16" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M214 60h30q10 0 10 10v34q0 10 10 10h16" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M214 60h30q10 0 10 10v34q0 10 10 10h16" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M209 52v16M285 106v16" stroke="#2B2F3A" stroke-width="5" stroke-linecap="round"/></svg></div><div class="pic" id="dpic1" hidden><svg viewBox="0 0 300 170" role="img" aria-label="A camera with a bright light above four small pictures of the same person."><rect width="300" height="170" fill="#EDEAE2"/><rect x="96" y="14" width="108" height="66" rx="10" fill="#3B4254" stroke="#2B2F3A" stroke-width="2.4"/><circle cx="136" cy="47" r="23" fill="#99A5B3" stroke="#2B2F3A" stroke-width="2.4"/><circle cx="136" cy="47" r="14" fill="#1D2A3A"/><circle cx="131" cy="42" r="4.500" fill="#fff" opacity=".85"/><path d="M197.0 47.0L212.0 47.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M195.0 54.5L201.9 58.5" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M189.5 60.0L197.0 73.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M182.0 62.0L182.0 70.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M174.5 60.0L167.0 73.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M169.0 54.5L162.1 58.5" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M167.0 47.0L152.0 47.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M169.0 39.5L162.1 35.5" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M174.5 34.0L167.0 21.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M182.0 32.0L182.0 24.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M189.5 34.0L197.0 21.0" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><path d="M195.0 39.5L201.9 35.5" fill="none" stroke="#F0A32F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" /><circle cx="182" cy="47" r="11.500" fill="#FFF3B8" stroke="#F0A32F" stroke-width="2.600"/><rect x="28" y="98" width="55" height="60" rx="3" fill="#fff" stroke="#2B2F3A" stroke-width="2"/><rect x="33" y="103" width="45" height="50" fill="#BFE0F0"/><path d="M32.2 152.1q2.7-16.2 20.2-16.2t20.2 16.2z" fill="#3E7C8C"/><circle cx="52.5" cy="121" r="13.5" fill="#8A5A3C"/><path d="M38.2 119.7a14.3 14.3 0 0 1 28.6 0q-9.4-6.8-17.6-6.1-4.0 4.0-11.1 6.1z" fill="#2B2320"/><circle cx="47.6" cy="122.6" r="1.6" fill="#fff"/><circle cx="57.4" cy="122.6" r="1.6" fill="#fff"/><path d="M47.4 127.1q5.1 5.7 10.3 0" fill="none" stroke="#fff" stroke-width="1.7550000000000001" stroke-linecap="round" stroke-linejoin="round" /><rect x="91" y="98" width="55" height="60" rx="3" fill="#fff" stroke="#2B2F3A" stroke-width="2"/><rect x="96" y="103" width="45" height="50" fill="#BFE0F0"/><path d="M101.2 152.1q2.7-16.2 20.2-16.2t20.2 16.2z" fill="#3E7C8C"/><circle cx="121.5" cy="121" r="13.5" fill="#8A5A3C"/><path d="M107.2 119.7a14.3 14.3 0 0 1 28.6 0q-9.4-6.8-17.6-6.1-4.0 4.0-11.1 6.1z" fill="#2B2320"/><circle cx="116.6" cy="122.6" r="1.6" fill="#fff"/><circle cx="126.4" cy="122.6" r="1.6" fill="#fff"/><circle cx="121.5" cy="128.6" r="2.7" fill="#fff"/><rect x="154" y="98" width="55" height="60" rx="3" fill="#fff" stroke="#2B2F3A" stroke-width="2"/><rect x="159" y="103" width="45" height="50" fill="#BFE0F0"/><path d="M161.2 152.1q2.7-16.2 20.2-16.2t20.2 16.2z" fill="#3E7C8C"/><circle cx="181.5" cy="121" r="13.5" fill="#8A5A3C"/><path d="M167.2 119.7a14.3 14.3 0 0 1 28.6 0q-9.4-6.8-17.6-6.1-4.0 4.0-11.1 6.1z" fill="#2B2320"/><circle cx="176.6" cy="122.6" r="1.6" fill="#fff"/><circle cx="186.4" cy="122.6" r="1.6" fill="#fff"/><path d="M177.4 128.6h8.1" fill="none" stroke="#fff" stroke-width="1.7550000000000001" stroke-linecap="round" stroke-linejoin="round" /><rect x="217" y="98" width="55" height="60" rx="3" fill="#fff" stroke="#2B2F3A" stroke-width="2"/><rect x="222" y="103" width="45" height="50" fill="#BFE0F0"/><path d="M228.2 152.1q2.7-16.2 20.2-16.2t20.2 16.2z" fill="#3E7C8C"/><circle cx="248.5" cy="121" r="13.5" fill="#8A5A3C"/><path d="M234.2 119.7a14.3 14.3 0 0 1 28.6 0q-9.4-6.8-17.6-6.1-4.0 4.0-11.1 6.1z" fill="#2B2320"/><circle cx="243.6" cy="122.6" r="1.6" fill="#fff"/><circle cx="253.4" cy="122.6" r="1.6" fill="#fff"/><path d="M243.4 127.1q5.1 5.7 10.3 0" fill="none" stroke="#fff" stroke-width="1.7550000000000001" stroke-linecap="round" stroke-linejoin="round" /></svg></div><div class="pair"><div class="nrow givenrow"><div class="ncol"><span class="nlab">GIVEN NOTE</span><div class="gnote off" id="g1">&hellip;</div></div><div class="lights"><button type="button" class="lbtn" id="you2" disabled aria-label="Tap if you said step 2"><span class="bulb"></span>STEP</button></div></div><div class="nrow minerow"><div class="ncol"><div class="nlabs"><label class="nlab yours" id="nl1" for="n1">YOUR NOTE</label><span class="count" id="c1"></span></div><textarea class="nin" id="n1" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your note for picture 2"></textarea><div class="ro" id="r1" hidden></div><div class="nudge" id="u1">That is a sentence. Make it a note.</div></div><div class="lights"><button type="button" class="lbtn" id="you3" disabled aria-label="Tap if you said a detail for step 2"><span class="bulb"></span>DETAIL</button></div></div><div class="nrow fourrow" id="four1" hidden><span class="nlab">THE 4</span><div class="lights"><button type="button" class="lbtn" id="mod2" disabled aria-label="The 4: step 2"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="mod3" disabled aria-label="The 4: detail 2"><span class="bulb"></span>DETAIL</button></div></div></div><div class="sup" id="sup1" hidden><div class="st">SMART SUPPORT</div><div class="sb">Use the given note and your note. Team Pipe solves each subproblem ____, which means that only ____ store the water.</div><button type="button" class="supbtn" id="sb1" aria-label="Hear the support for picture 2"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span>SUPPORT</button></div></div></div><div class="chan" id="chan2"><div class="chead"><span class="cname">PICTURE</span><span class="cnum">3</span><span class="now"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg>NOW</span></div><div class="cbody"><div class="pic" id="pic2"><svg viewBox="0 0 300 170" role="img" aria-label="One connected line. Water goes up from three deep holes into a tank and through pipes to three homes. A water truck has a red X over it."><rect width="300" height="170" fill="#DCE8EE"/><rect y="112" width="300" height="58" fill="#C9A876"/><path d="M0 149q12-4 25 0t25 0 25 0 25 0V170H0z" fill="#2F86B7"/><path d="M100 149V170" stroke="#C9A876" stroke-width="2"/><path d="M0 112h300" stroke="#2B2F3A" stroke-width="2.4"/><path d="M18 156V96" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M18 156V96" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M18 156V96" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M42 156V96" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M42 156V96" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M42 156V96" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M66 156V96" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M66 156V96" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M66 156V96" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M18 96H92" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M18 96H92" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M18 96H92" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M126 98v32H276" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M126 98v32H276" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M126 98v32H276" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M174 130V100" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M174 130V100" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M174 130V100" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M225 130V100" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M225 130V100" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M225 130V100" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M276 130V100" fill="none" stroke="#2B2F3A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" /><path d="M276 130V100" fill="none" stroke="#A9B4C0" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" /><path d="M276 130V100" fill="none" stroke="#2F86B7" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/><path d="M84 57.02v49.96a27.0 7.0200000000000005 0 0 0 54 0v-49.96z" fill="#D5DCE2" stroke="#2B2F3A" stroke-width="2.2"/><rect x="93.2" y="70.5" width="35.6" height="29.4" rx="3" fill="#fff" stroke="#2B2F3A" stroke-width="1.6"/><path d="M94.2 79.4q5.9-4 11.6 0t11.6 0 11.6 0v19.8h-34.8z" fill="#2F86B7"/><ellipse cx="111.0" cy="57.02" rx="27.0" ry="7.0200000000000005" fill="#EEF2F5" stroke="#2B2F3A" stroke-width="2.2"/><rect x="157" y="90.9" width="34" height="21.1" fill="#F2E3C6" stroke="#2B2F3A" stroke-width="1.9"/><path d="M153 90.9h42l-6-8H159z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="161.8" y="97.7" width="8.8" height="14.3" fill="#6A5442"/><path d="M181 94.0C183.5 98.0 186 100.5 186 103.0a5 5 0 0 1-10 0C176 100.5 178.5 98.0 181 94.0z" fill="#2F86B7" stroke="#2B2F3A" stroke-width="1.8"/><path d="M178.8 103.0q0 2.2 2.2 2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="208" y="90.9" width="34" height="21.1" fill="#E9D2B4" stroke="#2B2F3A" stroke-width="1.9"/><path d="M204 90.9h42l-6-8H210z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="212.8" y="97.7" width="8.8" height="14.3" fill="#6A5442"/><path d="M232 94.0C234.5 98.0 237 100.5 237 103.0a5 5 0 0 1-10 0C227 100.5 229.5 98.0 232 94.0z" fill="#2F86B7" stroke="#2B2F3A" stroke-width="1.8"/><path d="M229.8 103.0q0 2.2 2.2 2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="259" y="90.9" width="34" height="21.1" fill="#F6EBD6" stroke="#2B2F3A" stroke-width="1.9"/><path d="M255 90.9h42l-6-8H261z" fill="#7F8FA0" stroke="#2B2F3A" stroke-width="1.9" stroke-linejoin="round"/><rect x="263.8" y="97.7" width="8.8" height="14.3" fill="#6A5442"/><path d="M283 94.0C285.5 98.0 288 100.5 288 103.0a5 5 0 0 1-10 0C278 100.5 280.5 98.0 283 94.0z" fill="#2F86B7" stroke="#2B2F3A" stroke-width="1.8"/><path d="M280.8 103.0q0 2.2 2.2 2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><rect x="196" y="14" width="50" height="22" rx="11" fill="#BFE0F0" stroke="#2B2F3A" stroke-width="2"/><path d="M248 17h11l8 10v11h-19z" fill="#E0AC2B" stroke="#2B2F3A" stroke-width="2" stroke-linejoin="round"/><path d="M254 21h4l4 6h-8z" fill="#fff"/><path d="M198 38h69" stroke="#2B2F3A" stroke-width="3"/><circle cx="208" cy="42" r="6" fill="#2B2F3A"/><circle cx="208" cy="42" r="2.2" fill="#fff"/><circle cx="224" cy="42" r="6" fill="#2B2F3A"/><circle cx="224" cy="42" r="2.2" fill="#fff"/><circle cx="256" cy="42" r="6" fill="#2B2F3A"/><circle cx="256" cy="42" r="2.2" fill="#fff"/><path d="M198 8l66 40M264 8l-66 40" fill="none" stroke="#B3392F" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" /></svg></div><div class="pic" id="dpic2" hidden><svg viewBox="0 0 300 170" role="img" aria-label="A strip of four pictures comes out of the side of the photo booth."><rect width="300" height="170" fill="#EDEAE2"/><rect x="0" y="152" width="300" height="18" fill="#D9CDB4"/><rect x="-6" y="10" width="150" height="144" rx="8" fill="#C65B4A" stroke="#2B2F3A" stroke-width="2.600"/><rect x="18" y="26" width="74" height="126" fill="#F4E3C4" stroke="#2B2F3A" stroke-width="2"/><path d="M22 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M30 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M38 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M46 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M54 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M62 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M70 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M78 26v104" stroke="#7E3F74" stroke-width="6.500"/><path d="M86 26v104" stroke="#7E3F74" stroke-width="6.500"/><rect x="112" y="58" width="40" height="66" rx="5" fill="#2B2F3A"/><rect x="140" y="66" width="152" height="50" rx="2" fill="#fff" stroke="#2B2F3A" stroke-width="2"/><rect x="147" y="72" width="32" height="38" fill="#BFE0F0"/><path d="M148.8 107.8q1.9-11.4 14.2-11.4t14.2 11.4z" fill="#3E7C8C"/><circle cx="163" cy="86" r="9.5" fill="#8A5A3C"/><path d="M152.9 85.0a10.1 10.1 0 0 1 20.1 0q-6.6-4.8-12.3-4.3-2.9 2.9-7.8 4.3z" fill="#2B2320"/><circle cx="159.6" cy="87.1" r="1.1" fill="#fff"/><circle cx="166.4" cy="87.1" r="1.1" fill="#fff"/><path d="M159.4 90.3q3.6 4.0 7.2 0" fill="none" stroke="#fff" stroke-width="1.235" stroke-linecap="round" stroke-linejoin="round" /><rect x="183" y="72" width="32" height="38" fill="#BFE0F0"/><path d="M184.8 107.8q1.9-11.4 14.2-11.4t14.2 11.4z" fill="#3E7C8C"/><circle cx="199" cy="86" r="9.5" fill="#8A5A3C"/><path d="M188.9 85.0a10.1 10.1 0 0 1 20.1 0q-6.6-4.8-12.3-4.3-2.9 2.9-7.8 4.3z" fill="#2B2320"/><circle cx="195.6" cy="87.1" r="1.1" fill="#fff"/><circle cx="202.4" cy="87.1" r="1.1" fill="#fff"/><circle cx="199" cy="91.3" r="1.9" fill="#fff"/><rect x="219" y="72" width="32" height="38" fill="#BFE0F0"/><path d="M220.8 107.8q1.9-11.4 14.2-11.4t14.2 11.4z" fill="#3E7C8C"/><circle cx="235" cy="86" r="9.5" fill="#8A5A3C"/><path d="M224.9 85.0a10.1 10.1 0 0 1 20.1 0q-6.6-4.8-12.3-4.3-2.9 2.9-7.8 4.3z" fill="#2B2320"/><circle cx="231.6" cy="87.1" r="1.1" fill="#fff"/><circle cx="238.4" cy="87.1" r="1.1" fill="#fff"/><path d="M232.2 91.3h5.7" fill="none" stroke="#fff" stroke-width="1.235" stroke-linecap="round" stroke-linejoin="round" /><rect x="255" y="72" width="32" height="38" fill="#BFE0F0"/><path d="M256.8 107.8q1.9-11.4 14.2-11.4t14.2 11.4z" fill="#3E7C8C"/><circle cx="271" cy="86" r="9.5" fill="#8A5A3C"/><path d="M260.9 85.0a10.1 10.1 0 0 1 20.1 0q-6.6-4.8-12.3-4.3-2.9 2.9-7.8 4.3z" fill="#2B2320"/><circle cx="267.6" cy="87.1" r="1.1" fill="#fff"/><circle cx="274.4" cy="87.1" r="1.1" fill="#fff"/><path d="M267.4 90.3q3.6 4.0 7.2 0" fill="none" stroke="#fff" stroke-width="1.235" stroke-linecap="round" stroke-linejoin="round" /><path d="M180 136L237.4 136.0" stroke="#B3392F" stroke-width="6" stroke-linecap="round"/><path d="M250 136L237.4 145.1L237.4 126.9z" fill="#B3392F"/><path d="M180 56q-6-6 0-12t0-12" fill="none" stroke="#8C96A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><path d="M212 56q-6-6 0-12t0-12" fill="none" stroke="#8C96A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><path d="M244 56q-6-6 0-12t0-12" fill="none" stroke="#8C96A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg></div><div class="pair"><div class="nrow givenrow"><div class="ncol"><span class="nlab">GIVEN NOTE</span><div class="gnote off" id="g2">&hellip;</div></div><div class="lights"><button type="button" class="lbtn" id="you4" disabled aria-label="Tap if you said step 3"><span class="bulb"></span>STEP</button></div></div><div class="nrow minerow"><div class="ncol"><div class="nlabs"><label class="nlab yours" id="nl2" for="n2">YOUR NOTE</label><span class="count" id="c2"></span></div><textarea class="nin" id="n2" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your note for picture 3"></textarea><div class="ro" id="r2" hidden></div><div class="nudge" id="u2">That is a sentence. Make it a note.</div></div><div class="lights"><button type="button" class="lbtn" id="you5" disabled aria-label="Tap if you said a detail for step 3"><span class="bulb"></span>DETAIL</button></div></div><div class="nrow fourrow" id="four2" hidden><span class="nlab">THE 4</span><div class="lights"><button type="button" class="lbtn" id="mod4" disabled aria-label="The 4: step 3"><span class="bulb"></span>STEP</button><button type="button" class="lbtn" id="mod5" disabled aria-label="The 4: detail 3"><span class="bulb"></span>DETAIL</button></div></div></div><div class="sup" id="sup2" hidden><div class="st">SMART SUPPORT</div><div class="sb">Use the given note and your note. Team Pipe connects ____, which means that every ____ receives water.</div><button type="button" class="supbtn" id="sb2" aria-label="Hear the support for picture 3"><svg class="pi" width="11" height="13" viewBox="0 0 11 13" aria-hidden="true"><path d="M1 1.2v10.6a.6.6 0 0 0 .92.5l8.3-5.3a.6.6 0 0 0 0-1L1.92.7A.6.6 0 0 0 1 1.2z" fill="currentColor"/></svg><span class="sq"></span>SUPPORT</button></div></div></div></div></section>
+<section class="zone z-foot"><div class="footrow"><div class="status" id="status" aria-live="polite"></div><div class="btns"><button type="button" class="btn sec" id="btnNext">Next</button><button type="button" class="btn go" id="btnSubmit" disabled>Submit</button></div></div></section>
+</main><div class="alignfoot"><b>Content standard:</b> HS-ETS1-2, design a solution to a complex real-world problem by breaking it down into smaller, more manageable problems that can be solved through engineering &middot; <b>CA ELD Standards:</b> PI.C.9, PI.B.5, PII.A.2, PII.B.3, PII.B.4, PII.B.5, PII.C.6, PII.C.7</div></div></div>
+<script>
+(function(){
+"use strict";
+var A={"dir_demo": "[BASE64_DIR_DEMO]",
+"dir_listen": "[BASE64_DIR_LISTEN]",
+"dir_record": "[BASE64_DIR_RECORD]",
+"dir_check": "[BASE64_DIR_CHECK]",
+"dir_model": "[BASE64_DIR_MODEL]",
+"pres_intro": "[BASE64_PRES_INTRO]",
+"pres_p1": "[BASE64_PRES_P1]",
+"pres_p2": "[BASE64_PRES_P2]",
+"pres_p3": "[BASE64_PRES_P3]",
+"pres_close": "[BASE64_PRES_CLOSE]",
+"question": "[BASE64_QUESTION]",
+"reprompt": "[BASE64_REPROMPT]",
+"demo1": "[BASE64_DEMO1]",
+"demo2": "[BASE64_DEMO2]",
+"demo3": "[BASE64_DEMO3]",
+"demo4": "[BASE64_DEMO4]",
+"demo5": "[BASE64_DEMO5]",
+"demo6": "[BASE64_DEMO6]",
+"model1": "[BASE64_MODEL1]",
+"model2": "[BASE64_MODEL2]",
+"model3": "[BASE64_MODEL3]",
+"model4": "[BASE64_MODEL4]",
+"model5": "[BASE64_MODEL5]",
+"model6": "[BASE64_MODEL6]",
+"ss_ch1": "[BASE64_SS_CH1]",
+"ss_ch2": "[BASE64_SS_CH2]",
+"ss_ch3": "[BASE64_SS_CH3]"};
+var CH=[{"given": "big problem into three subproblems"}, {"given": "each subproblem solved alone"}, {"given": "three answers connected"}];
+var MAXW=5;
+
+var DEMO_CH=[{"given": "money in, screen on", "note": "my face on screen"}, {"given": "camera on, pictures taken", "note": "four pictures, bright light"}, {"given": "pictures printed, out the side", "note": "paper still warm"}];
+
+var PHASES=[{"id": "demo", "name": "Listen to a 4", "tier": "TEACHING", "dir": "Listen to a student give a summary that earns a 4. Watch the lights turn on."}, {"id": "listen", "name": "Listen and write", "tier": "YOUR TURN", "dir": "You will hear the presentation one time. Write a short note for each picture while you listen."}, {"id": "record", "name": "Say and record", "tier": "YOUR TURN", "dir": "Record two times. First say only the steps. Then say your full summary."}, {"id": "check", "name": "Play and check", "tier": "YOUR TURN", "dir": "Play your summary. Tap a light for each piece you hear yourself say."}, {"id": "model", "name": "Compare with a 4", "tier": "TEACHING", "dir": "Listen to a 4 on the same presentation. Compare its lights with your lights."}];
+var PIECES=["Step 1","Detail 1","Step 2","Detail 2","Step 3","Detail 3"];
+var SEGS=[["pres_intro",-1],["pres_p1",0],["pres_p2",1],["pres_p3",2],["pres_close",-1]];
+var S={phase:PHASES[0].id,presLatched:false,presRunning:false,presPlayed:false,seen:[false,false,false],
+  notes:["","",""],t1:"idle",demoLit:0,t2:"idle",rescue:"idle",you:[0,0,0,0,0,0],
+  modelLit:0,modelStarted:false,replaying:false,submitted:false,err:""};
+var takes={},urls={};
+function $(id){return document.getElementById(id);}
+function idxOf(p){for(var i=0;i<PHASES.length;i++){if(PHASES[i].id===p)return i;}return 0;}
+function words(t){t=t.trim();return t?t.split(/\s+/).length:0;}
+
+/* AUDIO. One player for every clip, one separate player for the presentation. */
+function clipUrl(k){
+  if(urls[k])return urls[k];
+  var b=A[k];if(!b||b.charAt(0)==="[")return null;
+  var s=atob(b),n=s.length,u=new Uint8Array(n);while(n--)u[n]=s.charCodeAt(n);
+  return urls[k]=URL.createObjectURL(new Blob([u],{type:"audio/mpeg"}));
+}
+var player=new Audio(),presPlayer=new Audio(),curBtn=null,curStop=null;
+function stopCurrent(){
+  player.onended=null;player.onerror=null;player.pause();
+  if(curBtn){curBtn.classList.remove("playing");}
+  var f=curStop;curBtn=null;curStop=null;if(f)f();
+}
+function playAudio(url,btn,onEnd,onStop){
+  if(S.presRunning||liveKey())return false;
+  if(btn&&curBtn===btn){stopCurrent();return false;}
+  stopCurrent();if(!url)return false;
+  curBtn=btn;curStop=onStop||null;if(btn)btn.classList.add("playing");
+  function fin(){player.onended=null;player.onerror=null;
+    if(curBtn){curBtn.classList.remove("playing");}curBtn=null;curStop=null;if(onEnd)onEnd();}
+  player.onended=fin;player.onerror=stopCurrent;player.src=url;
+  var p=player.play();if(p&&p.catch)p.catch(function(e){if(e&&e.name==="AbortError")return;stopCurrent();});
+  return true;
+}
+/* Plays a list of clips as one control. each(n) runs when clip n has been said. */
+function playList(keys,btn,each,onStop){
+  var i=0;
+  function next(){
+    if(i>=keys.length){if(btn)btn.classList.remove("playing");return;}
+    var ok=playAudio(clipUrl(keys[i]),null,function(){i++;each(i);next();},function(){if(btn)btn.classList.remove("playing");if(onStop)onStop();});
+    if(ok&&btn){curBtn=btn;btn.classList.add("playing");}
+  }
+  if(btn&&curBtn===btn){stopCurrent();return;}
+  next();
+}
+
+/* GATES */
+function liveKey(){return S.t1==="live"?"t1":S.t2==="live"?"t2":S.rescue==="live"?"rescue":"";}
+function notesDone(){return S.notes.every(function(t){return t.trim().length>0;});}
+function canReach(i){
+  if(i<=idxOf("listen"))return true;
+  if(i===idxOf("record"))return S.presPlayed&&notesDone();
+  return S.t2==="done";
+}
+function paintRail(idx){
+  PHASES.forEach(function(x,i){
+    var b=$("pill-"+x.id);
+    b.className="pill"+(i===idx?" cur":i<idx?" done":"");
+    b.disabled=S.presRunning||!!liveKey()||(i>idx&&!canReach(i));
+    if(i===idx)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");
+    b.firstChild.innerHTML=i<idx?'<svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1.5 6.5l3.6 3.7L12.5 1.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>':String(i+1);
+  });
+  var nx=$("btnNext");
+  if(idx<PHASES.length-1){nx.hidden=false;nx.textContent="Next: "+PHASES[idx+1].name;nx.disabled=S.presRunning||!!liveKey()||!canReach(idx+1);}
+  else nx.hidden=true;
+}
+function go(p){if(S.presRunning||liveKey())return;stopCurrent();S.phase=p;S.err="";render();}
+
+/* RENDER */
+var rail=$("rail");
+PHASES.forEach(function(p,i){
+  var b=document.createElement("button");b.type="button";b.className="pill";b.id="pill-"+p.id;
+  b.innerHTML='<span class="pip">'+(i+1)+'</span><span>'+p.name+'</span>';
+  b.addEventListener("click",function(){if(i<=idxOf(S.phase)||canReach(i))go(p.id);});rail.appendChild(b);
+});
+function fit(el){el.style.height="auto";el.style.height=Math.max(44,el.scrollHeight+2)+"px";}
+function paintCount(i){
+  var n=words(S.notes[i]);$("c"+i).textContent=n+" / "+MAXW+" words";$("c"+i).className="count"+(n>MAXW?" over":"");
+  $("u"+i).className="nudge"+(S.phase==="listen"&&n>MAXW?" on":"");
+}
+function paintLights(){
+  var demo=S.phase==="demo";
+  for(var k=0;k<6;k++){
+    var on=S.you[k];if(demo)on=S.demoLit>k?1:0;
+    var e=$("you"+k);e.firstChild.className="bulb"+(on?" on":"")+(on===2?" second":"");
+    e.setAttribute("aria-pressed",on?"true":"false");
+    e.disabled=S.phase!=="check"||S.submitted||!!liveKey();
+    $("mod"+k).firstChild.className="bulb"+(S.modelLit>k?" on":"");
+  }
+}
+function recUI(id,st){$(id).className="rec"+(st==="live"?" live":st==="done"?" have":"");}
+function render(){
+  var p=S.phase,idx=idxOf(p),ph=PHASES[idx],lk=liveKey();var demo=p==="demo";
+  $("dirs").className="zone z-title dirs "+(ph.tier==="TEACHING"?"teach":"turn");
+  $("dirTier").textContent=ph.tier;$("dirName").textContent=ph.name;$("dirBody").textContent=ph.dir;
+  $("btnDir").disabled=S.presRunning||!!lk;
+  PHASES.forEach(function(x){$("ph-"+x.id).className="phase"+(x.id===p?" on":"");});
+  paintRail(idx);
+  $("boardLab").textContent=demo?"The mini lesson \u00b7 How a photo booth works":"Your three pictures \u00b7 Water for the camp";
+  for(var i=0;i<3;i++){
+    
+    $("pic"+i).hidden=demo;
+    $("dpic"+i).hidden=!demo;
+    var g=$("g"+i),shown=demo||S.presPlayed||S.seen[i],t=demo?DEMO_CH[i].given:CH[i].given;
+    if(!shown){g.textContent="\u2026";g.className="gnote off";g.removeAttribute("data-t");}
+    else if(g.getAttribute("data-t")!==t){g.setAttribute("data-t",t);g.className="gnote";typeIn(g,t,!demo&&S.presRunning);}
+    $("sup"+i).hidden=demo||!S.presPlayed;
+    $("nl"+i).textContent=demo?"THE 4'S NOTE":"YOUR NOTE";
+    
+    var w=p==="listen",n=$("n"+i),r=$("r"+i),val=S.notes[i].trim();if(demo)val=DEMO_CH[i].note;
+    n.hidden=!w;r.hidden=w;$("c"+i).hidden=!w;
+    n.placeholder=S.presPlayed?"finish your note":"write as you listen";
+    if(w)fit(n);
+    r.textContent=val||"no note yet";r.className="ro"+(val?"":" empty");
+    paintCount(i);$("four"+i).hidden=p!=="model";
+  }
+  paintLights();
+  var bp=$("btnPres");bp.disabled=S.presLatched;bp.classList.toggle("playing",S.presRunning);
+  $("presLabel").textContent=S.presRunning?"Playing":S.presPlayed?"Played once":"Play the presentation";
+  $("presStat").textContent=S.err&&p==="listen"?S.err:S.presPlayed?"The presentation is over. It will not play again. Take your time and finish your notes.":S.presRunning?"Playing. Write in the note boxes now.":"You get one listen. Write in the note boxes while it plays.";
+  paintNotesStat();
+  var err=S.err&&p==="record"?S.err:"";
+  
+  $("take1").className="take"+(S.t1==="done"?" have":"");recUI("rec1",S.t1);
+  $("rec1").disabled=S.submitted||(!!lk&&lk!=="t1");
+  $("stat1").textContent=S.t1==="live"?"Recording. Tap the square to stop.":S.t1==="done"?"Saved. This one is not scored.":err||"Tap the red circle to start.";
+  
+  var open=true;open=S.t1==="done";
+  $("take2").className="take"+(S.t2==="done"?" have":"");recUI("rec2",S.t2);
+  $("rec2").disabled=!open||(!!lk&&lk!=="t2");
+  $("stat2").textContent=!open?"Opens after recording 1.":S.t2==="live"?"Recording. Tap the square to stop.":S.t2==="done"?"Saved. Your teacher scores this one.":err||"Tap the red circle to start.";
+  $("btnAsk").disabled=!!lk;$("btnRep").disabled=!!lk;
+  $("btnReplay").disabled=!!lk;$("btnReplay").classList.toggle("playing",S.replaying);
+  $("replayLabel").textContent=S.replaying?"Playing your summary":"Play my full summary";
+  var lit=S.you.filter(Boolean).length;$("litRead").textContent=lit+" of 6 lights on";
+  var shut=S.modelStarted||S.submitted,showR=lit<6||S.rescue==="live";
+  $("rescue").hidden=!showR;$("allgood").hidden=showR;
+  recUI("recR",S.rescue==="done"?"idle":S.rescue);$("recR").disabled=S.rescue==="done"||(shut&&S.rescue!=="live");
+  $("rescueSub").textContent=S.rescue==="done"?"Saved. Now tap the lights you just added. They get a white ring.":S.rescue==="live"?"Recording. Tap the square to stop.":shut?"This chance is closed now.":S.err&&p==="check"?S.err:"Say only what you missed. Your dark lights show what that is.";
+  $("allgood").textContent=S.rescue==="done"?"All six lights are on. The white rings show what you added.":"All six lights are on. You said a step and a detail for every picture.";
+  var gaps=PIECES.filter(function(_,i){return !S.you[i];});
+  $("compare").textContent=S.modelLit<6?"Watch both rows. A light that only the 4 turns on is your target.":gaps.length?"Your targets next time: "+gaps.join(", ")+".":"You matched the 4 on every light.";
+  var last=idx===PHASES.length-1,sub=$("btnSubmit"),heard=S.modelLit>=6;
+  sub.disabled=S.t2!=="done"||S.submitted||!last||!!lk;
+  sub.className="btn go"+(last&&!heard?" wait":"");
+  $("btnModel").className="btn "+(heard?"sec":"go");
+  var m="",ok=false;
+  if(S.submitted){m="Submitted. You are finished.";ok=true;}
+  else if(S.t2!=="done")m="Your summary is not recorded yet.";
+  else if(!last)m="Your summary is saved. You will submit on the last step.";
+  else if(!heard)m="Play the 4 above. Then submit.";
+  else{m="You heard the 4. You can submit now.";ok=true;}
+  if(p==="listen"&&S.presPlayed&&!notesDone())m="Write a note under all three pictures. Then go on.";
+  $("status").textContent=m;$("status").className="status"+(ok?" ready":"");
+  
+  var sb=document.querySelectorAll(".supbtn");for(var q=0;q<sb.length;q++)sb[q].disabled=!!lk;
+  
+}
+function paintNotesStat(){
+  $("notesStat").textContent=!S.presPlayed?"":notesDone()?"All three notes are written. You can go on.":"Write a note under all three pictures before you record.";
+}
+
+function typeIn(el,t,slow){
+  if(!slow||(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){el.textContent=t;return;}
+  var n=0;el.textContent="";(function s(){if(el.getAttribute("data-t")!==t)return;n++;el.textContent=t.slice(0,n);if(n<t.length)setTimeout(s,38);})();
+}
+
+
+/* THE PRESENTATION: one play, no pause, no replay. Navigation cannot reach it. */
+$("btnPres").addEventListener("click",function(){
+  if(S.presLatched||liveKey())return;
+  stopCurrent();S.presLatched=true;S.presRunning=true;S.err="";
+  var i=0,heard=false,done=false;
+  function light(ch){for(var c=0;c<3;c++)$("chan"+c).classList.toggle("live",c===ch);}
+  function step(){
+    if(i>=SEGS.length){light(-1);S.presRunning=false;S.presPlayed=true;render();return;}
+    var ch=SEGS[i][1],u=clipUrl(SEGS[i][0]);light(ch);if(ch>=0)S.seen[ch]=true;render();done=false;
+    function next(){if(done)return;done=true;heard=true;i++;step();}
+    function fail(){if(done)return;done=true;
+      if(!heard){light(-1);S.presRunning=false;S.presLatched=false;S.err="The sound did not start. Check your volume and try again.";render();return;}
+      i++;step();}
+    if(!u){fail();return;}
+    presPlayer.onended=next;presPlayer.onerror=fail;presPlayer.src=u;
+    var p=presPlayer.play();if(p&&p.then)p.then(function(){heard=true;},function(e){if(e&&e.name!=="AbortError")fail();});
+  }
+  step();
+});
+
+/* NOTES */
+[0,1,2].forEach(function(i){
+  var n=$("n"+i);
+  n.addEventListener("keydown",function(e){if(e.key==="Enter")e.preventDefault();});
+  n.addEventListener("input",function(){
+    S.notes[i]=n.value.replace(/\n/g," ");fit(n);paintCount(i);paintNotesStat();paintRail(idxOf(S.phase));
+    $("status").textContent=S.presPlayed&&!notesDone()?"Write a note under all three pictures. Then go on.":S.t2==="done"?"Your summary is saved. You will submit on the last step.":"Your summary is not recorded yet.";
+  });
+});
+
+/* LIGHTS: the student taps them. The card never scores them. */
+[0,1,2,3,4,5].forEach(function(k){$("you"+k).addEventListener("click",function(){
+  if(S.phase!=="check"||S.submitted)return;S.you[k]=S.you[k]?0:(S.rescue==="done"?2:1);render();});});
+
+/* RECORDING */
+var rec=null,starting=false;
+function toggleRec(key){
+  if(S[key]==="live"){if(rec&&rec.state!=="inactive")rec.stop();return;}
+  if(S[key]==="done"){if(key!=="rescue")playAudio(takes[key].url,null,null,null);return;}
+  if(starting||liveKey()||S.submitted)return;
+  stopCurrent();S.err="";
+  function blocked(){starting=false;S.err="Microphone blocked. Allow the microphone, then try again.";render();}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){blocked();return;}
+  starting=true;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    var parts=[],t0=0;
+    try{rec=new MediaRecorder(st);}catch(e){st.getTracks().forEach(function(t){t.stop();});blocked();return;}
+    rec.ondataavailable=function(e){if(e.data&&e.data.size)parts.push(e.data);};
+    rec.onstop=function(){
+      st.getTracks().forEach(function(t){t.stop();});
+      if(Date.now()-t0<1000||!parts.length){S[key]="idle";S.err="That was too short. Try again.";render();return;}
+      var b=new Blob(parts,{type:rec.mimeType||"audio/webm"});takes[key]={blob:b,url:URL.createObjectURL(b)};
+      S[key]="done";render();
+    };
+    rec.start();t0=Date.now();starting=false;S[key]="live";render();
+  },blocked);
+}
+$("rec1").addEventListener("click",function(){toggleRec("t1");});
+$("rec2").addEventListener("click",function(){toggleRec("t2");});
+$("recR").addEventListener("click",function(){if(S.rescue==="live"||(S.rescue==="idle"&&!S.modelStarted))toggleRec("rescue");});
+
+/* PLAY CONTROLS */
+$("btnDir").addEventListener("click",function(){playAudio(clipUrl("dir_"+S.phase),$("btnDir"));});
+$("btnAsk").addEventListener("click",function(){playAudio(clipUrl("question"),$("btnAsk"));});
+$("btnRep").addEventListener("click",function(){playAudio(clipUrl("reprompt"),$("btnRep"));});
+$("btnReplay").addEventListener("click",function(){
+  if(S.replaying){stopCurrent();return;}
+  if(!takes.t2)return;
+  function off(){S.replaying=false;render();}
+  if(playAudio(takes.t2.url,null,function(){if(!(takes.rescue&&playAudio(takes.rescue.url,null,off,off)))off();},off)){S.replaying=true;render();}
+});
+
+$("btnDemo").addEventListener("click",function(){
+  var b=$("btnDemo");if(curBtn===b){stopCurrent();return;}
+  S.demoLit=0;paintLights();playList(["demo1","demo2","demo3","demo4","demo5","demo6"],b,function(n){S.demoLit=n;paintLights();});
+});
+[0,1,2].forEach(function(i){$("sb"+i).addEventListener("click",function(){playAudio(clipUrl("ss_ch"+(i+1)),$("sb"+i));});});
+
+$("btnModel").addEventListener("click",function(){
+  var b=$("btnModel");if(curBtn===b){stopCurrent();return;}
+  if(S.t2!=="done")return;
+  var was=S.modelLit>=6;S.modelStarted=true;if(!was)S.modelLit=0;render();var n0=0;
+  playList(["model1","model2","model3","model4","model5","model6"],b,function(n){if(!was){S.modelLit=n;paintLights();if(n>=6)render();}});
+});
+$("btnNext").addEventListener("click",function(){var i=idxOf(S.phase);if(i<PHASES.length-1&&canReach(i+1))go(PHASES[i+1].id);});
+
+/* SUBMIT: one tap, one time. The package below is what the school's script receives. */
+$("btnSubmit").addEventListener("click",function(){
+  if(S.submitted||S.t2!=="done"||S.phase!=="model"||liveKey())return;
+  stopCurrent();S.submitted=true;
+  var dark=PIECES.filter(function(_,i){return !S.you[i];});
+  window.DTR_SUBMISSION={tag:"SSA-HS9-L2-1400P-HSSCIENG910-DBT-IMR",deck:"A",summary:takes.t2.blob,secondTake:takes.rescue?takes.rescue.blob:null,lights:S.you.slice(),lightsOn:6-dark.length,dark:dark};
+  document.dispatchEvent(new CustomEvent("dtr-submit",{detail:window.DTR_SUBMISSION}));
+  render();
+});
+render();
+})();
+</script>
+</body>
+</html>
